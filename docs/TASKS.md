@@ -2,7 +2,7 @@
 
 Board de acompanhamento. **Plano detalhado:** [`plans/2026-11-17-foliocraft-implementation.md`](./plans/2026-11-17-foliocraft-implementation.md) · **Spec:** [`SPEC.md`](./SPEC.md)
 
-Regra de execução: uma task por vez, todos os passos do plano na ordem (teste falhando → implementar → verde), gate completo, commit Conventional, marcar aqui. Na fase de **UI do editor**, cada task termina com `pnpm dev` + screenshot e **para** até autorização explícita do usuário — a próxima não inicia sozinha.
+Regra de execução: uma task por vez, todos os passos do plano na ordem (teste falhando → implementar → verde), gate completo, commit Conventional, marcar aqui. Na fase de **UI do editor** (histórica, já concluída), cada task terminava com `pnpm dev` + screenshot e parava até autorização explícita do usuário. No lote de **hardening pós-Task 15**, a mesma regra vale: uma task por vez, com autorização explícita antes da próxima.
 
 - **Implementada:** o código da task já está commitado na branch (`Sim`/`Não`).
 - **Status:** a task está encerrada — gate verde, review aprovado e, na fase de UI, autorização do usuário (`[x]`).
@@ -27,9 +27,45 @@ Regra de execução: uma task por vez, todos os passos do plano na ordem (teste 
 | 14  | Seed, README, CI e2e  | Sim          | Bruce Wayne + rascunho Clark, README inglês, job e2e                                 | `pnpm test:e2e`                                                               | [x]    |
 | 15  | A11y & QA             | Sim          | axe, teclado, varredura do Review Focus, gate final                                  | `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e`     | [x]    |
 
-## Fase UI do editor (revisão incremental)
+## Hardening pós-Task 15 (planejado)
 
-Fase atual, **antes da Task 3**. Cada linha é uma task de um componente: o código nasce com dados mockados (fixtures locais) e é ligado às queries reais na Task 7. Ao fim de cada task eu deixo `pnpm dev` de pé + screenshot e **paro**; `Status [x]` só entra com o seu "pode seguir".
+Melhorias solicitadas em 2026-11-29, quebradas em tasks pequenas. Nenhuma está autorizada:
+`Implementada = Não` e `Status = [ ]` até execução, gate verde e review aprovado. Ordem
+sugerida: **34** (quick win) → **16–21** (refactor/concorrência) → **22–24** (cobertura) →
+**25–28** (bordas) → **29–33** (operação). Dependências principais: 17→18→19→20→21; 22→23→24;
+25→26; 29→30→31/32→33.
+
+| #   | Task                            | Implementada | Entrega                                                                                | Gate                                                  | Status |
+| --- | ------------------------------- | ------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------ |
+| 16  | Mapper de perfil                | Não          | `Profile ↔ ProfileDraft` compartilhado; remove `draftFromProfile`/`toDraft` duplicados | `pnpm test && pnpm typecheck`                         | [ ]    |
+| 17  | Repositório de perfil           | Não          | Escritas e transação do agregado saem de `actions.ts` para `profile-repository`        | `pnpm test && pnpm typecheck`                         | [ ]    |
+| 18  | Cache/revalidação de perfil     | Não          | `profile-cache` centraliza `revalidatePath` de slug, histórico, explore e sitemap      | `pnpm test`                                           | [ ]    |
+| 19  | Serviço de perfil               | Não          | Casos de uso em `profile-service`; actions viram wrappers finos de sessão              | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts` | [ ]    |
+| 20  | Revisão e concorrência otimista | Não          | Coluna `revision` + migration; save com `expectedRevision` e conflito explícito        | `pnpm db:generate && pnpm db:migrate && pnpm test`    | [ ]    |
+| 21  | Conflito de autosave no editor  | Não          | Editor trata conflito (recarregar/sobrescrever) sem last-write-wins silencioso         | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts` | [ ]    |
+| 22  | Cobertura: tooling e baseline   | Não          | `@vitest/coverage-v8`, script `test:coverage`, relatório e baseline documentado        | `pnpm test:coverage && pnpm lint`                     | [ ]    |
+| 23  | Cobertura: 80% da lógica        | Não          | Testes faltantes para atingir 80% nos globs de negócio acordados                       | `pnpm test:coverage`                                  | [ ]    |
+| 24  | Cobertura no CI                 | Não          | Threshold de 80% + artifact do relatório no job `checks`                               | `pnpm test:coverage` + CI verde                       | [ ]    |
+| 25  | Borda PDF injetável             | Não          | Handler/factory com deps de db/env/renderer; testes unitários de 404/503/200           | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`    | [ ]    |
+| 26  | Robustez do PDF                 | Não          | Timeout total do render + guarda da promise de launch (dívidas P1)                     | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`    | [ ]    |
+| 27  | Borda de settings injetável     | Não          | Dependências de auth/db/cache injetáveis; testes de falhas sem E2E                     | `pnpm test`                                           | [ ]    |
+| 28  | Bordas de e-mail e auth         | Não          | Sender/auth config via factory; testes de falha e templates                            | `pnpm test && pnpm test:e2e tests/e2e/auth.spec.ts`   | [ ]    |
+| 29  | Health e readiness              | Não          | `/api/health` (liveness) e `/api/ready` (DB) com testes                                | `pnpm test && pnpm build`                             | [ ]    |
+| 30  | Logs estruturados e erro        | Não          | Logger com request id + interface de error reporting (provider-agnostic)               | `pnpm test && pnpm build`                             | [ ]    |
+| 31  | Rate limit do PDF               | Não          | Limite por IP/instância em `/api/pdf/[slug]` com 429 e headers                         | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`    | [ ]    |
+| 32  | Headers, CSP e metadataBase     | Não          | Security headers/CSP no `next.config.ts` + `metadataBase` de produção                  | `pnpm test && pnpm build`                             | [ ]    |
+| 33  | Container com Chromium          | Não          | Dockerfile/healthcheck, compose de produção e docs de operação                         | `podman build` + smoke local                          | [ ]    |
+| 34  | Config ESM do Vitest            | Não          | Elimina aviso `configLoader: native` sem mudar os projetos de teste                    | `pnpm test && pnpm lint && pnpm typecheck`            | [ ]    |
+
+**Decisões pendentes antes de iniciar:** 20/21 (revisão otimista vs last-write-wins formal),
+23/24 (aplicar 80% já ou começar report-only), 30 (provedor de error tracking), 31 (limite
+in-memory por instância vs store externo) e 33 (container vs outro alvo de deploy).
+
+## Fase UI do editor (histórico, concluída)
+
+Fase concluída **antes da Task 3**. Cada linha foi uma task de um componente: o código nasceu com dados mockados (fixtures locais) e foi ligado às queries reais na Task 7. Ao fim de cada task o servidor era deixado de pé + screenshot e a execução parava; `Status [x]` só entrava com autorização explícita.
+
+> **Reconciliação (2026-11-29):** as linhas 2 e 6 estavam sem `[x]` por atraso de bookkeeping; ambas já estavam implementadas e foram fechadas. O código da Task 6 (`feat(portfolio)`) é usado pelas Tasks 7–15.
 
 | #     | Componente                                | Ref. Figma       | Implementada | Gate                                       | Status |
 | ----- | ----------------------------------------- | ---------------- | ------------ | ------------------------------------------ | ------ |
@@ -44,7 +80,7 @@ Fase atual, **antes da Task 3**. Cada linha é uma task de um componente: o cód
 | UI-9  | Aba Skills                                | `7:296`          | Sim          | idem                                       | [x]    |
 | UI-10 | Aba Aparência                             | `8:1166`         | Sim          | idem                                       | [x]    |
 
-**Task 3–15:** pausadas até a fase de UI ser concluída e autorizada.
+**Task 3–15:** concluídas depois da fase de UI; o quadro de progresso acima reflete o estado final, com todas as linhas `Sim / [x]`.
 
 ## Gates
 
