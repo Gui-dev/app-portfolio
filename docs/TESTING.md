@@ -43,7 +43,7 @@ pnpm test:a11y     # accessibility and keyboard specs only
 
 ## Vitest projects
 
-`vitest.config.ts` defines three projects:
+`vitest.config.mts` defines three projects:
 
 | Project       | Environment | Includes                                               | Notes                                                                                                |
 | ------------- | ----------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
@@ -51,7 +51,7 @@ pnpm test:a11y     # accessibility and keyboard specs only
 | `dom`         | jsdom       | `src/**/*.spec.tsx`                                    | React Testing Library with jest-dom matchers                                                         |
 | `integration` | node        | `src/**/*.integration.spec.ts`                         | real database; `fileParallelism: false`; root `passWithNoTests: true` means check the reported count |
 
-A shared `vitest.setup.ts` loads `.env` via dotenv and registers jest-dom matchers.
+The `unit` and `dom` projects share `vitest.setup.ts`, which loads `.env` via dotenv and registers jest-dom matchers. The `integration` project uses `vitest.integration.setup.ts`, which points `DATABASE_URL` at `DATABASE_TEST_URL` before loading the database helpers.
 
 ## Accessibility QA
 

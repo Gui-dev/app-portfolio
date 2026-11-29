@@ -94,7 +94,7 @@ docs/TESTING.md      # regravado para FolioCraft na Task 1
 
 - Create: `.mise.toml`, `.nvmrc`, `.gitignore`, `package.json`, `tsconfig.json`, `next.config.ts`,
   `postcss.config.mjs`, `biome.json`, `lefthook.yml`, `commitlint.config.mjs`, `compose.yaml`,
-  `.env.example`, `vitest.config.ts`, `vitest.setup.ts`, `src/lib/env.ts`, `src/app/layout.tsx`,
+  `.env.example`, `vitest.config.mts`, `vitest.setup.ts`, `src/lib/env.ts`, `src/app/layout.tsx`,
   `src/app/page.tsx`, `src/app/globals.css`, `src/lib/env.spec.ts`,
   `.github/workflows/ci.yml`, `docs/TESTING.md`
 - Modify: `docs/skills/COMMIT_GUIDELINE.md` (remover referência a TICKETVIBE no título)
@@ -171,7 +171,7 @@ Expected: 2 passing.
 
 - [ ] **Step 6: Vitest com três projetos + smoke test**
 
-`vitest.config.ts` com `test.projects`: `unit` (node, `src/**/*.spec.ts`, exclui
+`vitest.config.mts` com `test.projects`: `unit` (node, `src/**/*.spec.ts`, exclui
 `*.integration.spec.ts`), `dom` (jsdom, `src/**/*.spec.tsx`, setup com jest-dom), `integration`
 (node, `src/**/*.integration.spec.ts`, setup `src/lib/db/test-helpers.ts`, `fileParallelism:
 false`). `src/app/page.spec.tsx` (JSX no projeto dom → co-locar como
