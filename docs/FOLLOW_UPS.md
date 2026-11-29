@@ -7,6 +7,10 @@ closed. They are not part of the 15-task plan, do not block the green gate, and 
 The full history is in `.superpowers/sdd/2026-11-17-foliocraft-implementation/progress.md`; this
 file is the readable index.
 
+> **Status update (2026-11-29):** these items are now absorbed into the planned hardening tasks
+> in [`TASKS.md`](./TASKS.md): PDF → Task 26, SEO/OG → Task 32, accessibility → Task 35,
+> UX/tests → Task 36, hygiene → Task 37. This file remains as rationale until those tasks close.
+
 ## Priority 1 — production robustness
 
 | Item                                                        | Current evidence                                                                                                                                           | Source            | Why deferred                  |

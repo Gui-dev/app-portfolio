@@ -31,35 +31,40 @@ Regra de execução: uma task por vez, todos os passos do plano na ordem (teste 
 
 Melhorias solicitadas em 2026-11-29, quebradas em tasks pequenas. Nenhuma está autorizada:
 `Implementada = Não` e `Status = [ ]` até execução, gate verde e review aprovado. Ordem
-sugerida: **34** (quick win) → **16–21** (refactor/concorrência) → **22–24** (cobertura) →
-**25–28** (bordas) → **29–33** (operação). Dependências principais: 17→18→19→20→21; 22→23→24;
-25→26; 29→30→31/32→33.
+sugerida: **34** (quick win) → **16–21** (refactor/concorrência) → **35–37** (dívidas absorvidas) →
+**22–24** (cobertura) → **25–28** (bordas) → **29–33** (operação). Dependências principais:
+17→18→19→20→21; 22→23→24; 25→26; 29→30→31/32→33.
 
-| #   | Task                            | Implementada | Entrega                                                                                | Gate                                                  | Status |
-| --- | ------------------------------- | ------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------ |
-| 16  | Mapper de perfil                | Não          | `Profile ↔ ProfileDraft` compartilhado; remove `draftFromProfile`/`toDraft` duplicados | `pnpm test && pnpm typecheck`                         | [ ]    |
-| 17  | Repositório de perfil           | Não          | Escritas e transação do agregado saem de `actions.ts` para `profile-repository`        | `pnpm test && pnpm typecheck`                         | [ ]    |
-| 18  | Cache/revalidação de perfil     | Não          | `profile-cache` centraliza `revalidatePath` de slug, histórico, explore e sitemap      | `pnpm test`                                           | [ ]    |
-| 19  | Serviço de perfil               | Não          | Casos de uso em `profile-service`; actions viram wrappers finos de sessão              | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts` | [ ]    |
-| 20  | Revisão e concorrência otimista | Não          | Coluna `revision` + migration; save com `expectedRevision` e conflito explícito        | `pnpm db:generate && pnpm db:migrate && pnpm test`    | [ ]    |
-| 21  | Conflito de autosave no editor  | Não          | Editor trata conflito (recarregar/sobrescrever) sem last-write-wins silencioso         | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts` | [ ]    |
-| 22  | Cobertura: tooling e baseline   | Não          | `@vitest/coverage-v8`, script `test:coverage`, relatório e baseline documentado        | `pnpm test:coverage && pnpm lint`                     | [ ]    |
-| 23  | Cobertura: 80% da lógica        | Não          | Testes faltantes para atingir 80% nos globs de negócio acordados                       | `pnpm test:coverage`                                  | [ ]    |
-| 24  | Cobertura no CI                 | Não          | Threshold de 80% + artifact do relatório no job `checks`                               | `pnpm test:coverage` + CI verde                       | [ ]    |
-| 25  | Borda PDF injetável             | Não          | Handler/factory com deps de db/env/renderer; testes unitários de 404/503/200           | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`    | [ ]    |
-| 26  | Robustez do PDF                 | Não          | Timeout total do render + guarda da promise de launch (dívidas P1)                     | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`    | [ ]    |
-| 27  | Borda de settings injetável     | Não          | Dependências de auth/db/cache injetáveis; testes de falhas sem E2E                     | `pnpm test`                                           | [ ]    |
-| 28  | Bordas de e-mail e auth         | Não          | Sender/auth config via factory; testes de falha e templates                            | `pnpm test && pnpm test:e2e tests/e2e/auth.spec.ts`   | [ ]    |
-| 29  | Health e readiness              | Não          | `/api/health` (liveness) e `/api/ready` (DB) com testes                                | `pnpm test && pnpm build`                             | [ ]    |
-| 30  | Logs estruturados e erro        | Não          | Logger com request id + interface de error reporting (provider-agnostic)               | `pnpm test && pnpm build`                             | [ ]    |
-| 31  | Rate limit do PDF               | Não          | Limite por IP/instância em `/api/pdf/[slug]` com 429 e headers                         | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`    | [ ]    |
-| 32  | Headers, CSP e metadataBase     | Não          | Security headers/CSP no `next.config.ts` + `metadataBase` de produção                  | `pnpm test && pnpm build`                             | [ ]    |
-| 33  | Container com Chromium          | Não          | Dockerfile/healthcheck, compose de produção e docs de operação                         | `podman build` + smoke local                          | [ ]    |
-| 34  | Config ESM do Vitest            | Não          | Elimina aviso `configLoader: native` sem mudar os projetos de teste                    | `pnpm test && pnpm lint && pnpm typecheck`            | [ ]    |
+| #   | Task                            | Implementada | Entrega                                                                                | Gate                                                                             | Status |
+| --- | ------------------------------- | ------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ |
+| 16  | Mapper de perfil                | Não          | `Profile ↔ ProfileDraft` compartilhado; remove `draftFromProfile`/`toDraft` duplicados | `pnpm test && pnpm typecheck`                                                    | [ ]    |
+| 17  | Repositório de perfil           | Não          | Escritas e transação do agregado saem de `actions.ts` para `profile-repository`        | `pnpm test && pnpm typecheck`                                                    | [ ]    |
+| 18  | Cache/revalidação de perfil     | Não          | `profile-cache` centraliza `revalidatePath` de slug, histórico, explore e sitemap      | `pnpm test`                                                                      | [ ]    |
+| 19  | Serviço de perfil               | Não          | Casos de uso em `profile-service`; actions viram wrappers finos de sessão              | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts`                            | [ ]    |
+| 20  | Revisão e concorrência otimista | Não          | Coluna `revision` + migration; save com `expectedRevision` e conflito explícito        | `pnpm db:generate && pnpm db:migrate && pnpm test`                               | [ ]    |
+| 21  | Conflito de autosave no editor  | Não          | Editor trata conflito (recarregar/sobrescrever) sem last-write-wins silencioso         | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts`                            | [ ]    |
+| 22  | Cobertura: tooling e baseline   | Não          | `@vitest/coverage-v8`, script `test:coverage`, relatório e baseline documentado        | `pnpm test:coverage && pnpm lint`                                                | [ ]    |
+| 23  | Cobertura: 80% da lógica        | Não          | Testes faltantes para atingir 80% nos globs de negócio acordados                       | `pnpm test:coverage`                                                             | [ ]    |
+| 24  | Cobertura no CI                 | Não          | Threshold de 80% + artifact do relatório no job `checks`                               | `pnpm test:coverage` + CI verde                                                  | [ ]    |
+| 25  | Borda PDF injetável             | Não          | Handler/factory com deps de db/env/renderer; testes unitários de 404/503/200           | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`                               | [ ]    |
+| 26  | Robustez do PDF                 | Não          | Timeout total, guarda da promise de launch e cobertura de reuse/old-slug print         | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`                               | [ ]    |
+| 27  | Borda de settings injetável     | Não          | Dependências de auth/db/cache injetáveis; testes de falhas sem E2E                     | `pnpm test`                                                                      | [ ]    |
+| 28  | Bordas de e-mail e auth         | Não          | Sender/auth config via factory; testes de falha e templates                            | `pnpm test && pnpm test:e2e tests/e2e/auth.spec.ts`                              | [ ]    |
+| 29  | Health e readiness              | Não          | `/api/health` (liveness) e `/api/ready` (DB) com testes                                | `pnpm test && pnpm build`                                                        | [ ]    |
+| 30  | Logs estruturados e erro        | Não          | Logger com request id + interface agnóstica; adapter de reporter opcional via env      | `pnpm test && pnpm build`                                                        | [ ]    |
+| 31  | Rate limit do PDF               | Não          | Limite in-memory por IP/instância em `/api/pdf/[slug]` com 429 e headers               | `pnpm test && pnpm test:e2e tests/e2e/pdf.spec.ts`                               | [ ]    |
+| 32  | Headers, CSP e SEO de produção  | Não          | Security headers/CSP + `metadataBase`, canonical e dimensões OG                        | `pnpm test && pnpm build`                                                        | [ ]    |
+| 33  | Container com Chromium          | Não          | Dockerfile/healthcheck, compose de produção e docs de operação                         | `podman build` + smoke local                                                     | [ ]    |
+| 34  | Config ESM do Vitest            | Não          | Elimina aviso `configLoader: native` sem mudar os projetos de teste                    | `pnpm test && pnpm lint && pnpm typecheck`                                       | [ ]    |
+| 35  | Landmarks e erros acessíveis    | Não          | `main` no editor, nomes distintos para nav/tablist e `aria-describedby` nos erros      | `pnpm test && pnpm test:a11y`                                                    | [ ]    |
+| 36  | UX e testes do editor           | Não          | Diálogo de exclusão com `try/finally`, label publicar/despublicar e clipboard seguro   | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts tests/e2e/settings.spec.ts` | [ ]    |
+| 37  | Higiene de config e tipos       | Não          | `DATABASE_URL` só `postgres` e `@types/node` alinhado ao Node 24                       | `pnpm test && pnpm build`                                                        | [ ]    |
 
-**Decisões pendentes antes de iniciar:** 20/21 (revisão otimista vs last-write-wins formal),
-23/24 (aplicar 80% já ou começar report-only), 30 (provedor de error tracking), 31 (limite
-in-memory por instância vs store externo) e 33 (container vs outro alvo de deploy).
+**Decisões fechadas (2026-11-29):** 20/21 revisão otimista; 22–24 começam report-only e só depois
+aplicam 80% no CI; 30 interface agnóstica com adapter opcional; 31 in-memory por instância; 33
+container com Chromium. Dívidas de `docs/FOLLOW_UPS.md` absorvidas: PDF → 26; SEO/OG → 32;
+a11y → 35; UX/testes → 36; higiene → 37. O slug TOCTOU continua aceito pela constraint única e
+pelo tratamento de conflito; não gera task própria.
 
 ## Fase UI do editor (histórico, concluída)
 
