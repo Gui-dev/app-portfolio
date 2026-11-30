@@ -80,6 +80,15 @@ export async function resolveSlugRedirect(slug: string): Promise<string | null> 
 	return rows[0]?.currentSlug ?? null;
 }
 
+export async function listHistoricalSlugs(profileId: string): Promise<string[]> {
+	const rows = await db
+		.select({ slug: slugHistory.slug })
+		.from(slugHistory)
+		.where(eq(slugHistory.profileId, profileId));
+
+	return rows.map((row) => row.slug);
+}
+
 export async function isSlugAvailable(
 	slug: string,
 	opts?: { forProfileId?: string },

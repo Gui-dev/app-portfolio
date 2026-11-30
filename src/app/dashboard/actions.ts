@@ -1,7 +1,6 @@
 "use server";
 
 import { asc, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db/client";
@@ -13,7 +12,8 @@ import {
 	unpublishProfileById,
 } from "@/lib/db/profile-repository";
 import { getProfileForUser } from "@/lib/db/queries";
-import { type ProfileWithRelations, profiles, slugHistory } from "@/lib/db/schema";
+import { type ProfileWithRelations, profiles } from "@/lib/db/schema";
+import { revalidatePublishChange, revalidateSavedProfile } from "@/lib/profile-cache";
 import { normalizeSlug, validateSlug } from "@/lib/slug";
 import {
 	type ProfileDraft,
@@ -54,16 +54,6 @@ function zodFieldErrors(error: {
 
 async function loadProfileByUserId(userId: string): Promise<ProfileWithRelations | null> {
 	return getProfileForUser(userId);
-}
-
-async function revalidateHistoricalSlugs(profileId: string): Promise<void> {
-	const rows = await db
-		.select({ slug: slugHistory.slug })
-		.from(slugHistory)
-		.where(eq(slugHistory.profileId, profileId));
-	for (const row of rows) {
-		revalidatePath(`/${row.slug}`);
-	}
 }
 
 export async function ensureProfileForUser(
@@ -126,16 +116,12 @@ export async function saveProfileDraft(input: ProfileDraft): Promise<SaveProfile
 	});
 	if (!saved) return { ok: false, error: "Perfil não encontrado." };
 
-	if (saved.isPublished && saved.slug) {
-		revalidatePath(`/${saved.slug}`);
-		if (result.slugChanged && result.oldSlug) {
-			revalidatePath(`/${result.oldSlug}`);
-		}
-		revalidatePath("/explore");
-		if (result.slugChanged) {
-			revalidatePath("/sitemap.xml");
-		}
-	}
+	await revalidateSavedProfile({
+		isPublished: saved.isPublished,
+		slug: saved.slug,
+		oldSlug: result.oldSlug,
+		slugChanged: result.slugChanged,
+	});
 
 	return { ok: true, profile: saved };
 }
@@ -158,10 +144,7 @@ export async function publishProfile(): Promise<PublishProfileResult> {
 		return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } };
 	}
 
-	revalidatePath(`/${slug}`);
-	await revalidateHistoricalSlugs(profile.id);
-	revalidatePath("/explore");
-	revalidatePath("/sitemap.xml");
+	await revalidatePublishChange({ profileId: profile.id, slug });
 
 	const updated = await loadProfileByUserId(user.id);
 	if (!updated) return { ok: false, error: "Perfil não encontrado." };
@@ -176,12 +159,7 @@ export async function unpublishProfile(): Promise<PublishProfileResult> {
 
 	await unpublishProfileById(profile.id);
 
-	if (slug) {
-		revalidatePath(`/${slug}`);
-	}
-	await revalidateHistoricalSlugs(profile.id);
-	revalidatePath("/explore");
-	revalidatePath("/sitemap.xml");
+	await revalidatePublishChange({ profileId: profile.id, slug });
 
 	const updated = await loadProfileByUserId(user.id);
 	if (!updated) return { ok: false, error: "Perfil não encontrado." };
