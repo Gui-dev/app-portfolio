@@ -76,6 +76,9 @@ export async function ensureProfileForUser(
 		throw new Error("Unauthorized");
 	}
 
+	const existing = await loadProfileByUserId(userId);
+	if (existing) return existing;
+
 	return ensureProfileAggregate({ userId, email, name });
 }
 
