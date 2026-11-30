@@ -1,20 +1,19 @@
 "use server";
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { profileToDraft } from "@/lib/db/mappers";
-import { getProfileForUser, isSlugAvailable } from "@/lib/db/queries";
 import {
-	experiences,
-	type ProfileWithRelations,
-	profiles,
-	projects,
-	skills,
-	slugHistory,
-} from "@/lib/db/schema";
+	ensureProfileAggregate,
+	publishProfileById,
+	saveProfileAggregate,
+	unpublishProfileById,
+} from "@/lib/db/profile-repository";
+import { getProfileForUser } from "@/lib/db/queries";
+import { type ProfileWithRelations, profiles, slugHistory } from "@/lib/db/schema";
 import { normalizeSlug, validateSlug } from "@/lib/slug";
 import {
 	type ProfileDraft,
@@ -38,12 +37,6 @@ async function requireSessionUser() {
 		throw new Error("Unauthorized");
 	}
 	return session.user;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-	if (!error || typeof error !== "object") return false;
-	const code = (error as { code?: unknown }).code;
-	return code === "23505";
 }
 
 function zodFieldErrors(error: {
@@ -73,24 +66,6 @@ async function revalidateHistoricalSlugs(profileId: string): Promise<void> {
 	}
 }
 
-async function nextAvailableSlug(base: string, forProfileId?: string): Promise<string | null> {
-	const normalized = normalizeSlug(base);
-	if (!normalized) return null;
-	let candidate = normalized;
-	if ((await isSlugAvailable(candidate, { forProfileId })) && validateSlug(candidate).ok) {
-		return candidate;
-	}
-	for (let i = 2; i < 200; i += 1) {
-		const suffix = `-${i}`;
-		const trimmed = normalized.slice(0, Math.max(3, 30 - suffix.length)).replace(/-+$/g, "");
-		candidate = `${trimmed}${suffix}`;
-		const validation = validateSlug(candidate);
-		if (!validation.ok) continue;
-		if (await isSlugAvailable(candidate, { forProfileId })) return candidate;
-	}
-	return null;
-}
-
 export async function ensureProfileForUser(
 	userId: string,
 	email: string,
@@ -101,60 +76,7 @@ export async function ensureProfileForUser(
 		throw new Error("Unauthorized");
 	}
 
-	const existing = await loadProfileByUserId(userId);
-	if (existing) return existing;
-
-	const localPart = email.split("@")[0] ?? "user";
-	const base = normalizeSlug(localPart) || "user";
-
-	for (let attempt = 0; attempt < 5; attempt += 1) {
-		try {
-			const created = await db.transaction(async (tx) => {
-				// Serialize concurrent creation for the same user; the second caller
-				// waits, then observes the profile created by the first.
-				await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`profile:${userId}`}))`);
-
-				const current = await tx.query.profiles.findFirst({
-					where: eq(profiles.userId, userId),
-					with: {
-						experiences: { orderBy: (e) => [asc(e.sortOrder)] },
-						projects: { orderBy: (p) => [asc(p.sortOrder)] },
-						skills: { orderBy: (s) => [asc(s.sortOrder)] },
-					},
-				});
-				if (current) return current;
-
-				const slug = await nextAvailableSlug(base, undefined);
-				if (!slug) {
-					throw new Error("Unable to allocate slug");
-				}
-
-				const [row] = await tx
-					.insert(profiles)
-					.values({
-						userId,
-						slug,
-						fullName: name?.trim() || null,
-						contactEmail: email,
-						isPublished: false,
-					})
-					.returning();
-
-				if (!row) {
-					throw new Error("Profile creation failed");
-				}
-
-				return { ...row, experiences: [], projects: [], skills: [] };
-			});
-			return created;
-		} catch (error) {
-			// A different user may claim the same slug between the availability
-			// check and the insert. Retry with the next available suffix.
-			if (!isUniqueViolation(error)) throw error;
-		}
-	}
-
-	throw new Error("Profile creation failed");
+	return ensureProfileAggregate({ userId, email, name });
 }
 
 export async function saveProfileDraft(input: ProfileDraft): Promise<SaveProfileDraftResult> {
@@ -173,141 +95,23 @@ export async function saveProfileDraft(input: ProfileDraft): Promise<SaveProfile
 		}
 	}
 
-	let result:
-		| { ok: true; profileId: string; oldSlug: string | null; slugChanged: boolean }
-		| { ok: false; fieldErrors?: ActionFieldErrors; error?: string };
-	try {
-		result = await db.transaction(async (tx) => {
-			let profile = await tx.query.profiles.findFirst({
-				where: eq(profiles.userId, user.id),
-			});
+	const result = await saveProfileAggregate({
+		userId: user.id,
+		email: user.email,
+		name: user.name,
+		draft,
+		normalizedSlug,
+	});
 
-			if (!profile) {
-				const base = normalizedSlug || normalizeSlug(user.email.split("@")[0] ?? "user") || "user";
-				if (normalizedSlug) {
-					const available = await isSlugAvailable(normalizedSlug);
-					if (!available) {
-						return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } } as const;
-					}
-				}
-				const allocated = normalizedSlug || (await nextAvailableSlug(base));
-				if (!allocated) {
-					return { ok: false, error: "Não foi possível gerar um slug." } as const;
-				}
-				const [created] = await tx
-					.insert(profiles)
-					.values({
-						userId: user.id,
-						slug: allocated,
-						fullName: draft.fullName || user.name || null,
-						headline: draft.headline || null,
-						bio: draft.bio || null,
-						location: draft.location || null,
-						contactEmail: draft.contactEmail,
-						githubUrl: draft.githubUrl || null,
-						linkedinUrl: draft.linkedinUrl || null,
-						monogramStyle: draft.monogramStyle,
-						template: draft.template,
-						colorMode: draft.colorMode,
-					})
-					.returning();
-				profile = created;
-			}
-
-			if (!profile) return { ok: false, error: "Perfil não encontrado." } as const;
-
-			const oldSlug = profile.slug;
-			let nextSlug = oldSlug;
-
-			if (normalizedSlug && normalizedSlug !== oldSlug) {
-				const available = await isSlugAvailable(normalizedSlug, { forProfileId: profile.id });
-				if (!available) {
-					return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } } as const;
-				}
-				await tx
-					.delete(slugHistory)
-					.where(and(eq(slugHistory.profileId, profile.id), eq(slugHistory.slug, normalizedSlug)));
-
-				if (oldSlug) {
-					await tx.delete(slugHistory).where(eq(slugHistory.slug, oldSlug));
-					await tx.insert(slugHistory).values({ profileId: profile.id, slug: oldSlug });
-				}
-				nextSlug = normalizedSlug;
-			}
-
-			await tx
-				.update(profiles)
-				.set({
-					slug: nextSlug,
-					fullName: draft.fullName || null,
-					headline: draft.headline || null,
-					bio: draft.bio || null,
-					location: draft.location || null,
-					contactEmail: draft.contactEmail,
-					githubUrl: draft.githubUrl || null,
-					linkedinUrl: draft.linkedinUrl || null,
-					monogramStyle: draft.monogramStyle,
-					template: draft.template,
-					colorMode: draft.colorMode,
-				})
-				.where(eq(profiles.id, profile.id));
-
-			await tx.delete(experiences).where(eq(experiences.profileId, profile.id));
-			if (draft.experiences.length > 0) {
-				await tx.insert(experiences).values(
-					draft.experiences.map((e, index) => ({
-						profileId: profile.id,
-						kind: e.kind,
-						role: e.role,
-						company: e.company,
-						period: e.period,
-						description: e.description,
-						sortOrder: e.sortOrder ?? index,
-					})),
-				);
-			}
-
-			await tx.delete(projects).where(eq(projects.profileId, profile.id));
-			if (draft.projects.length > 0) {
-				await tx.insert(projects).values(
-					draft.projects.map((p, index) => ({
-						profileId: profile.id,
-						name: p.name,
-						description: p.description,
-						repoUrl: p.repoUrl || null,
-						demoUrl: p.demoUrl || null,
-						tags: p.tags,
-						sortOrder: p.sortOrder ?? index,
-					})),
-				);
-			}
-
-			await tx.delete(skills).where(eq(skills.profileId, profile.id));
-			if (draft.skills.length > 0) {
-				await tx.insert(skills).values(
-					draft.skills.map((name, index) => ({
-						profileId: profile.id,
-						name,
-						sortOrder: index,
-					})),
-				);
-			}
-
-			return {
-				ok: true as const,
-				profileId: profile.id,
-				oldSlug,
-				slugChanged: nextSlug !== oldSlug,
-			};
-		});
-	} catch (error) {
-		if (isUniqueViolation(error)) {
+	if (!result.ok) {
+		if (result.reason === "slug-taken") {
 			return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } };
 		}
-		throw error;
+		if (result.reason === "profile-not-found") {
+			return { ok: false, error: "Perfil não encontrado." };
+		}
+		return { ok: false, error: "Não foi possível gerar um slug." };
 	}
-
-	if (!result.ok) return result;
 
 	const saved = await db.query.profiles.findFirst({
 		where: eq(profiles.id, result.profileId),
@@ -346,20 +150,9 @@ export async function publishProfile(): Promise<PublishProfileResult> {
 	}
 
 	const slug = normalizeSlug(parsed.data.slug);
-	try {
-		await db
-			.update(profiles)
-			.set({
-				isPublished: true,
-				publishedAt: new Date(),
-				slug,
-			})
-			.where(eq(profiles.id, profile.id));
-	} catch (error) {
-		if (isUniqueViolation(error)) {
-			return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } };
-		}
-		throw error;
+	const publishResult = await publishProfileById(profile.id, slug);
+	if (!publishResult.ok) {
+		return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } };
 	}
 
 	revalidatePath(`/${slug}`);
@@ -378,10 +171,7 @@ export async function unpublishProfile(): Promise<PublishProfileResult> {
 	if (!profile) return { ok: false, error: "Perfil não encontrado." };
 	const slug = profile.slug;
 
-	await db
-		.update(profiles)
-		.set({ isPublished: false, publishedAt: null })
-		.where(eq(profiles.id, profile.id));
+	await unpublishProfileById(profile.id);
 
 	if (slug) {
 		revalidatePath(`/${slug}`);
