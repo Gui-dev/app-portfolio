@@ -37,7 +37,7 @@ sugerida: **34** (quick win) → **16–21** (refactor/concorrência) → **35�
 
 | #   | Task                            | Implementada | Entrega                                                                                | Gate                                                                             | Status |
 | --- | ------------------------------- | ------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ |
-| 16  | Mapper de perfil                | Não          | `Profile ↔ ProfileDraft` compartilhado; remove `draftFromProfile`/`toDraft` duplicados | `pnpm test && pnpm typecheck`                                                    | [ ]    |
+| 16  | Mapper de perfil                | Sim          | `Profile ↔ ProfileDraft` compartilhado; remove `draftFromProfile`/`toDraft` duplicados | `pnpm test && pnpm typecheck`                                                    | [x]    |
 | 17  | Repositório de perfil           | Não          | Escritas e transação do agregado saem de `actions.ts` para `profile-repository`        | `pnpm test && pnpm typecheck`                                                    | [ ]    |
 | 18  | Cache/revalidação de perfil     | Não          | `profile-cache` centraliza `revalidatePath` de slug, histórico, explore e sitemap      | `pnpm test`                                                                      | [ ]    |
 | 19  | Serviço de perfil               | Não          | Casos de uso em `profile-service`; actions viram wrappers finos de sessão              | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts`                            | [ ]    |
