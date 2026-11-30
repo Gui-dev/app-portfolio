@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db/client";
+import { profileToDraft } from "@/lib/db/mappers";
 import { getProfileForUser, isSlugAvailable } from "@/lib/db/queries";
 import {
 	experiences,
@@ -43,39 +44,6 @@ function isUniqueViolation(error: unknown): boolean {
 	if (!error || typeof error !== "object") return false;
 	const code = (error as { code?: unknown }).code;
 	return code === "23505";
-}
-
-function draftFromProfile(profile: ProfileWithRelations): ProfileDraft {
-	return {
-		fullName: profile.fullName ?? "",
-		headline: profile.headline ?? "",
-		bio: profile.bio ?? "",
-		location: profile.location ?? "",
-		contactEmail: profile.contactEmail ?? "",
-		githubUrl: profile.githubUrl ?? "",
-		linkedinUrl: profile.linkedinUrl ?? "",
-		monogramStyle: profile.monogramStyle,
-		template: profile.template,
-		colorMode: profile.colorMode,
-		slug: profile.slug ?? "",
-		experiences: profile.experiences.map((e) => ({
-			kind: e.kind,
-			role: e.role,
-			company: e.company,
-			period: e.period,
-			description: e.description,
-			sortOrder: e.sortOrder,
-		})),
-		projects: profile.projects.map((p) => ({
-			name: p.name,
-			description: p.description,
-			repoUrl: p.repoUrl ?? "",
-			demoUrl: p.demoUrl ?? "",
-			tags: p.tags,
-			sortOrder: p.sortOrder,
-		})),
-		skills: profile.skills.map((s) => s.name),
-	};
 }
 
 function zodFieldErrors(error: {
@@ -371,7 +339,7 @@ export async function publishProfile(): Promise<PublishProfileResult> {
 	if (!profile) {
 		return { ok: false, error: "Perfil não encontrado." };
 	}
-	const draft = draftFromProfile(profile);
+	const draft = profileToDraft(profile);
 	const parsed = publishableProfileSchema.safeParse(draft);
 	if (!parsed.success) {
 		return { ok: false, fieldErrors: zodFieldErrors(parsed.error) };

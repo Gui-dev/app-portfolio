@@ -3,6 +3,7 @@
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { type ReactElement, useCallback, useMemo, useState, useTransition } from "react";
 import { publishProfile, saveProfileDraft, unpublishProfile } from "@/app/dashboard/actions";
+import { profileToDraft } from "@/lib/db/mappers";
 import type { ColorMode, ProfileWithRelations, Template } from "@/lib/db/schema";
 import type { ProfileDraft } from "@/lib/validation/profile";
 import { AppearanceTab } from "./appearance-tab";
@@ -20,45 +21,12 @@ import { usePreviewProfile } from "./use-preview-profile";
 
 type MobileView = "edit" | "preview";
 
-function toDraft(profile: ProfileWithRelations): ProfileDraft {
-	return {
-		fullName: profile.fullName ?? "",
-		headline: profile.headline ?? "",
-		bio: profile.bio ?? "",
-		location: profile.location ?? "",
-		contactEmail: profile.contactEmail ?? "",
-		githubUrl: profile.githubUrl ?? "",
-		linkedinUrl: profile.linkedinUrl ?? "",
-		monogramStyle: profile.monogramStyle,
-		template: profile.template,
-		colorMode: profile.colorMode,
-		slug: profile.slug ?? "",
-		experiences: profile.experiences.map((e) => ({
-			kind: e.kind,
-			role: e.role,
-			company: e.company,
-			period: e.period,
-			description: e.description,
-			sortOrder: e.sortOrder,
-		})),
-		projects: profile.projects.map((p) => ({
-			name: p.name,
-			description: p.description,
-			repoUrl: p.repoUrl ?? "",
-			demoUrl: p.demoUrl ?? "",
-			tags: p.tags,
-			sortOrder: p.sortOrder,
-		})),
-		skills: profile.skills.map((s) => s.name),
-	};
-}
-
 export function EditorShell({ profile }: { profile: ProfileWithRelations }): ReactElement {
 	const [activeTab, setActiveTab] = useState<EditorTabId>("profile");
 	const [mobileView, setMobileView] = useState<MobileView>("edit");
 	const [formVersion, setFormVersion] = useState(0);
-	const [initialDraft, setInitialDraft] = useState<ProfileDraft>(() => toDraft(profile));
-	const [draft, setDraft] = useState<ProfileDraft>(() => toDraft(profile));
+	const [initialDraft, setInitialDraft] = useState<ProfileDraft>(() => profileToDraft(profile));
+	const [draft, setDraft] = useState<ProfileDraft>(() => profileToDraft(profile));
 	const [serverFieldErrors, setServerFieldErrors] = useState<
 		Partial<Record<keyof ProfileDraft, string>>
 	>({});
@@ -110,7 +78,7 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 				return;
 			}
 
-			const nextDraft = toDraft(result.profile);
+			const nextDraft = profileToDraft(result.profile);
 			setServerFieldErrors({});
 			setIsPublished(result.profile.isPublished);
 			setInitialDraft(nextDraft);
