@@ -22,6 +22,7 @@ function makeProfile(overrides: Partial<ProfileWithRelations> = {}): ProfileWith
 		monogramStyle: "gradient",
 		template: "modern",
 		colorMode: "dark",
+		revision: 0,
 		isPublished: true,
 		publishedAt: new Date("2026-01-01T00:00:00.000Z"),
 		createdAt: new Date("2026-01-01T00:00:00.000Z"),

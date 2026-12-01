@@ -49,6 +49,7 @@ function makeProfile(overrides: Partial<ProfileWithRelations> = {}): ProfileWith
 		monogramStyle: "gradient",
 		template: "modern",
 		colorMode: "dark",
+		revision: 0,
 		isPublished: false,
 		publishedAt: null,
 		createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -145,6 +146,49 @@ describe("dashboard action wrappers", () => {
 			name: "Bruce Wayne",
 			draft,
 		});
+		expect(result).toBe(serviceResult);
+	});
+
+	it("should delegate saveProfileDraft with the expected revision", async () => {
+		const draft = makeDraft({ headline: "Novo headline" });
+		const serviceResult = {
+			ok: false as const,
+			error: "O perfil foi alterado em outra sessão.",
+			conflict: { profile: makeProfile({ headline: "Outra sessão" }) },
+		};
+		saveProfileDraft.mockResolvedValue(serviceResult);
+
+		const result = await saveProfileDraftAction(draft, 4);
+
+		expect(saveProfileDraft).toHaveBeenCalledWith({
+			userId: "user-id",
+			email: "bruce@wayne.dev",
+			name: "Bruce Wayne",
+			draft,
+			expectedRevision: 4,
+		});
+		expect(result).toBe(serviceResult);
+	});
+
+	it("should delegate saveProfileDraft without a revision when none is given", async () => {
+		const draft = makeDraft({ headline: "Novo headline" });
+		const serviceResult = {
+			ok: true as const,
+			profile: makeProfile({ headline: "Novo headline" }),
+		};
+		saveProfileDraft.mockResolvedValue(serviceResult);
+
+		const result = await saveProfileDraftAction(draft);
+
+		expect(saveProfileDraft).toHaveBeenCalledTimes(1);
+		const params = saveProfileDraft.mock.calls[0]?.[0];
+		expect(params).toMatchObject({
+			userId: "user-id",
+			email: "bruce@wayne.dev",
+			name: "Bruce Wayne",
+			draft,
+		});
+		expect(params?.expectedRevision).toBeUndefined();
 		expect(result).toBe(serviceResult);
 	});
 

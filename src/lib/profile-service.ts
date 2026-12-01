@@ -19,7 +19,12 @@ export type ActionFieldErrors = Partial<Record<string, string>>;
 
 export type SaveProfileDraftResult =
 	| { ok: true; profile: ProfileWithRelations }
-	| { ok: false; fieldErrors?: ActionFieldErrors; error?: string };
+	| {
+			ok: false;
+			fieldErrors?: ActionFieldErrors;
+			error?: string;
+			conflict?: { profile: ProfileWithRelations };
+	  };
 
 export type PublishProfileResult =
 	| { ok: true; profile: ProfileWithRelations }
@@ -56,8 +61,16 @@ export async function saveProfileDraft(params: {
 	email: string;
 	name?: string | null;
 	draft: ProfileDraft;
+	expectedRevision?: number;
 }): Promise<SaveProfileDraftResult> {
-	const { userId, email, name, draft: input } = params;
+	const { userId, email, name, draft: input, expectedRevision } = params;
+
+	if (
+		expectedRevision !== undefined &&
+		(!Number.isInteger(expectedRevision) || expectedRevision < 0)
+	) {
+		return { ok: false, error: "Revisão inválida." };
+	}
 
 	const parsed = ProfileDraftSchema.safeParse(input);
 	if (!parsed.success) {
@@ -79,9 +92,19 @@ export async function saveProfileDraft(params: {
 		name,
 		draft,
 		normalizedSlug,
+		expectedRevision,
 	});
 
 	if (!result.ok) {
+		if (result.reason === "revision-conflict") {
+			const current = await getProfileForUser(userId);
+			if (!current) return { ok: false, error: "Perfil não encontrado." };
+			return {
+				ok: false,
+				conflict: { profile: current },
+				error: "O perfil foi alterado em outra sessão.",
+			};
+		}
 		if (result.reason === "slug-taken") {
 			return { ok: false, fieldErrors: { slug: "Este slug já está em uso." } };
 		}

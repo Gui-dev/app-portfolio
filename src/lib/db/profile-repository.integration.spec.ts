@@ -226,6 +226,194 @@ describe("profile repository", () => {
 		expect(rows).toHaveLength(0);
 	});
 
+	describe("optimistic concurrency", () => {
+		const baseParams = (u: { id: string; email: string; name: string | null }) => ({
+			userId: u.id,
+			email: u.email,
+			name: u.name,
+		});
+
+		async function revisionOf(profileId: string): Promise<number | undefined> {
+			const row = await db.query.profiles.findFirst({
+				where: eq(profiles.id, profileId),
+			});
+			return row?.revision;
+		}
+
+		it("should start at revision 1 and increment on every save", async () => {
+			const u = await seedUser();
+			const params = baseParams(u);
+
+			const first = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				draft: makeDraft({ slug: "bruce-wayne" }),
+			});
+			expect(first.ok).toBe(true);
+			if (!first.ok) return;
+			expect(await revisionOf(first.profileId)).toBe(1);
+
+			const second = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				draft: makeDraft({ slug: "bruce-wayne", headline: "Second" }),
+			});
+			expect(second.ok).toBe(true);
+			expect(await revisionOf(first.profileId)).toBe(2);
+		});
+
+		it("should accept a save whose expectedRevision matches", async () => {
+			const u = await seedUser();
+			const params = baseParams(u);
+
+			const first = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				draft: makeDraft({ slug: "bruce-wayne" }),
+			});
+			expect(first.ok).toBe(true);
+			if (!first.ok) return;
+
+			const second = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				expectedRevision: 1,
+				draft: makeDraft({ slug: "bruce-wayne", headline: "Reviewed" }),
+			});
+			expect(second).toEqual({
+				ok: true,
+				profileId: first.profileId,
+				oldSlug: "bruce-wayne",
+				slugChanged: false,
+			});
+
+			const row = await db.query.profiles.findFirst({
+				where: eq(profiles.id, first.profileId),
+			});
+			expect(row?.revision).toBe(2);
+			expect(row?.headline).toBe("Reviewed");
+		});
+
+		it("should reject a stale expectedRevision without writing anything", async () => {
+			const u = await seedUser();
+			const params = baseParams(u);
+
+			const first = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				draft: makeDraft({
+					slug: "bruce-wayne",
+					experiences: [
+						{
+							kind: "formal",
+							role: "CEO",
+							company: "Wayne Enterprises",
+							period: "2010 - Now",
+							description: "Running things.",
+							sortOrder: 0,
+						},
+					],
+				}),
+			});
+			expect(first.ok).toBe(true);
+			if (!first.ok) return;
+
+			const second = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				draft: makeDraft({
+					slug: "bruce-wayne",
+					headline: "Second",
+					experiences: [
+						{
+							kind: "formal",
+							role: "CEO",
+							company: "Wayne Enterprises",
+							period: "2010 - Now",
+							description: "Running things.",
+							sortOrder: 0,
+						},
+					],
+				}),
+			});
+			expect(second.ok).toBe(true);
+			expect(await revisionOf(first.profileId)).toBe(2);
+
+			const stale = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "stale-slug",
+				expectedRevision: 1,
+				draft: makeDraft({
+					slug: "stale-slug",
+					headline: "Stale",
+					experiences: [],
+					skills: ["Rust"],
+				}),
+			});
+
+			expect(stale).toEqual({ ok: false, reason: "revision-conflict" });
+
+			const row = await db.query.profiles.findFirst({
+				where: eq(profiles.id, first.profileId),
+			});
+			expect(row?.revision).toBe(2);
+			expect(row?.headline).toBe("Second");
+			expect(row?.slug).toBe("bruce-wayne");
+
+			const experienceRows = await db
+				.select()
+				.from(experiences)
+				.where(eq(experiences.profileId, first.profileId));
+			expect(experienceRows.map((experience) => experience.role)).toEqual(["CEO"]);
+
+			const skillRows = await db.select().from(skills).where(eq(skills.profileId, first.profileId));
+			expect(skillRows).toEqual([]);
+
+			const history = await db.select().from(slugHistory);
+			expect(history).toEqual([]);
+		});
+
+		it("should let exactly one of two concurrent saves with the same expectedRevision win", async () => {
+			const u = await seedUser();
+			const params = baseParams(u);
+
+			const first = await saveProfileAggregate({
+				...params,
+				normalizedSlug: "bruce-wayne",
+				draft: makeDraft({ slug: "bruce-wayne" }),
+			});
+			expect(first.ok).toBe(true);
+			if (!first.ok) return;
+
+			const [a, b] = await Promise.all([
+				saveProfileAggregate({
+					...params,
+					normalizedSlug: "bruce-wayne",
+					expectedRevision: 1,
+					draft: makeDraft({ slug: "bruce-wayne", headline: "Headline A" }),
+				}),
+				saveProfileAggregate({
+					...params,
+					normalizedSlug: "bruce-wayne",
+					expectedRevision: 1,
+					draft: makeDraft({ slug: "bruce-wayne", headline: "Headline B" }),
+				}),
+			]);
+
+			const results = [a, b];
+			expect(results.filter((result) => result.ok)).toHaveLength(1);
+			expect(results.filter((result) => !result.ok)).toEqual([
+				{ ok: false, reason: "revision-conflict" },
+			]);
+
+			const row = await db.query.profiles.findFirst({
+				where: eq(profiles.id, first.profileId),
+			});
+			expect(row?.revision).toBe(2);
+			expect(["Headline A", "Headline B"]).toContain(row?.headline);
+		});
+	});
+
 	it("should publish and unpublish a profile by id", async () => {
 		const u = await seedUser();
 		const saved = await saveProfileAggregate({

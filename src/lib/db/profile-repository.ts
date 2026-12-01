@@ -97,7 +97,10 @@ export async function ensureProfileAggregate(params: {
 
 export type SaveProfileAggregateResult =
 	| { ok: true; profileId: string; oldSlug: string | null; slugChanged: boolean }
-	| { ok: false; reason: "slug-taken" | "slug-generation-failed" | "profile-not-found" };
+	| {
+			ok: false;
+			reason: "slug-taken" | "slug-generation-failed" | "profile-not-found" | "revision-conflict";
+	  };
 
 export async function saveProfileAggregate(params: {
 	userId: string;
@@ -105,15 +108,23 @@ export async function saveProfileAggregate(params: {
 	name?: string | null;
 	draft: ProfileDraft;
 	normalizedSlug: string;
+	expectedRevision?: number;
 }): Promise<SaveProfileAggregateResult> {
-	const { userId, email, name, draft, normalizedSlug } = params;
+	const { userId, email, name, draft, normalizedSlug, expectedRevision } = params;
 
 	let result: SaveProfileAggregateResult;
 	try {
 		result = await db.transaction(async (tx) => {
-			let profile = await tx.query.profiles.findFirst({
-				where: eq(profiles.userId, userId),
-			});
+			const [lockedProfile] = await tx
+				.select()
+				.from(profiles)
+				.where(eq(profiles.userId, userId))
+				.for("update");
+			let profile = lockedProfile ?? null;
+
+			if (profile && expectedRevision !== undefined && profile.revision !== expectedRevision) {
+				return { ok: false, reason: "revision-conflict" } as const;
+			}
 
 			if (!profile) {
 				const base = normalizedSlug || normalizeSlug(email.split("@")[0] ?? "user") || "user";
@@ -182,6 +193,7 @@ export async function saveProfileAggregate(params: {
 					monogramStyle: draft.monogramStyle,
 					template: draft.template,
 					colorMode: draft.colorMode,
+					revision: sql`${profiles.revision} + 1`,
 				})
 				.where(eq(profiles.id, profile.id));
 

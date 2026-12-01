@@ -41,6 +41,7 @@ export const profiles = pgTable("profiles", {
 	monogramStyle: monogramStyleEnum("monogram_style").notNull().default("gradient"),
 	template: templateEnum("template").notNull().default("modern"),
 	colorMode: colorModeEnum("color_mode").notNull().default("dark"),
+	revision: integer("revision").notNull().default(0),
 	isPublished: boolean("is_published").notNull().default(false),
 	publishedAt: timestamp("published_at", { withTimezone: true }),
 	createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -50,6 +50,7 @@ function makeProfile(overrides: Partial<ProfileWithRelations> = {}): ProfileWith
 		monogramStyle: "gradient",
 		template: "modern",
 		colorMode: "dark",
+		revision: 0,
 		isPublished: false,
 		publishedAt: null,
 		createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -256,6 +257,77 @@ describe("profile service", () => {
 			expect(result).toEqual({ ok: false, error: "Perfil não encontrado." });
 			expect(revalidateSavedProfile).not.toHaveBeenCalled();
 		});
+
+		it("should forward expectedRevision to the repository", async () => {
+			await saveProfileDraft({
+				userId: "user-id",
+				email: "bruce@wayne.dev",
+				name: "Bruce Wayne",
+				draft: makeDraft({ slug: "bruce-wayne" }),
+				expectedRevision: 4,
+			});
+
+			expect(saveProfileAggregate).toHaveBeenCalledWith(
+				expect.objectContaining({
+					userId: "user-id",
+					expectedRevision: 4,
+				}),
+			);
+		});
+
+		it("should map revision-conflict to the current profile and conflict error", async () => {
+			saveProfileAggregate.mockResolvedValue({ ok: false, reason: "revision-conflict" });
+			const current = makeProfile({ revision: 7 });
+			getProfileForUser.mockResolvedValue(current);
+
+			const result = await saveProfileDraft({
+				userId: "user-id",
+				email: "bruce@wayne.dev",
+				name: "Bruce Wayne",
+				draft: makeDraft(),
+				expectedRevision: 4,
+			});
+
+			expect(result).toEqual({
+				ok: false,
+				conflict: { profile: current },
+				error: "O perfil foi alterado em outra sessão.",
+			});
+			expect(getProfileForUser).toHaveBeenCalledWith("user-id");
+			expect(getProfileById).not.toHaveBeenCalled();
+			expect(revalidateSavedProfile).not.toHaveBeenCalled();
+		});
+
+		it("should return not found when the conflict reload misses", async () => {
+			saveProfileAggregate.mockResolvedValue({ ok: false, reason: "revision-conflict" });
+			getProfileForUser.mockResolvedValue(null);
+
+			const result = await saveProfileDraft({
+				userId: "user-id",
+				email: "bruce@wayne.dev",
+				name: "Bruce Wayne",
+				draft: makeDraft(),
+				expectedRevision: 4,
+			});
+
+			expect(result).toEqual({ ok: false, error: "Perfil não encontrado." });
+		});
+
+		it.each([-1, 1.5])(
+			"should reject the invalid expectedRevision %s without writing",
+			async (expectedRevision) => {
+				const result = await saveProfileDraft({
+					userId: "user-id",
+					email: "bruce@wayne.dev",
+					name: "Bruce Wayne",
+					draft: makeDraft(),
+					expectedRevision,
+				});
+
+				expect(result).toEqual({ ok: false, error: "Revisão inválida." });
+				expect(saveProfileAggregate).not.toHaveBeenCalled();
+			},
+		);
 	});
 
 	describe("publishProfile", () => {

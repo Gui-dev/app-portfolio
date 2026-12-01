@@ -39,13 +39,17 @@ export async function ensureProfileForUser(
 	return ensureProfileUseCase({ userId, email, name });
 }
 
-export async function saveProfileDraft(input: ProfileDraft): Promise<SaveProfileDraftResult> {
+export async function saveProfileDraft(
+	input: ProfileDraft,
+	expectedRevision?: number,
+): Promise<SaveProfileDraftResult> {
 	const user = await requireSessionUser();
 	return saveProfileDraftUseCase({
 		userId: user.id,
 		email: user.email,
 		name: user.name,
 		draft: input,
+		expectedRevision,
 	});
 }
 
