@@ -15,6 +15,18 @@ export async function getProfileForUser(userId: string): Promise<ProfileWithRela
 	return profile ?? null;
 }
 
+export async function getProfileById(profileId: string): Promise<ProfileWithRelations | null> {
+	const profile = await db.query.profiles.findFirst({
+		where: eq(profiles.id, profileId),
+		with: {
+			experiences: { orderBy: (experiences) => [asc(experiences.sortOrder)] },
+			projects: { orderBy: (projects) => [asc(projects.sortOrder)] },
+			skills: { orderBy: (skills) => [asc(skills.sortOrder)] },
+		},
+	});
+	return profile ?? null;
+}
+
 export async function getPublicProfileBySlug(slug: string): Promise<ProfileWithRelations | null> {
 	const profile = await db.query.profiles.findFirst({
 		where: and(eq(profiles.slug, slug), eq(profiles.isPublished, true)),
