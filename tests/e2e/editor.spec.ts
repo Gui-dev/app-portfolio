@@ -199,6 +199,75 @@ test("should switch the preview to light mode and persist it", async ({ page }) 
 	);
 });
 
+test("should reload the server version when the profile changed in another session", async ({
+	page,
+}) => {
+	const email = uniqueEmail("editor-conflict-reload");
+	createdEmails.push(email);
+	const password = "password123";
+
+	await signUpAndVerify(page, email, password);
+	await login(page, email, password);
+
+	const second = await page.context().newPage();
+	await second.goto("/dashboard");
+	const headlineA = page.getByLabel("Cargo / Headline");
+	const headlineB = second.getByLabel("Cargo / Headline");
+	await expect(headlineB).toBeVisible();
+
+	await headlineA.fill("Versão da sessão A");
+	await expect(page.getByText("Rascunho sincronizado")).toBeVisible({ timeout: 10_000 });
+
+	await headlineB.fill("Versão da sessão B");
+	const conflictDialog = second.getByRole("dialog");
+	await expect(conflictDialog).toBeVisible({ timeout: 10_000 });
+	await expect(
+		conflictDialog.getByRole("heading", { name: "Perfil alterado em outra sessão" }),
+	).toBeVisible();
+
+	await second.getByRole("button", { name: "Recarregar versão do servidor" }).click();
+
+	await expect(conflictDialog).toBeHidden({ timeout: 10_000 });
+	await expect(headlineB).toHaveValue("Versão da sessão A", { timeout: 10_000 });
+
+	await second.close();
+});
+
+test("should overwrite the server version with the local draft after a conflict", async ({
+	page,
+}) => {
+	const email = uniqueEmail("editor-conflict-overwrite");
+	createdEmails.push(email);
+	const password = "password123";
+
+	await signUpAndVerify(page, email, password);
+	await login(page, email, password);
+
+	const second = await page.context().newPage();
+	await second.goto("/dashboard");
+	const headlineA = page.getByLabel("Cargo / Headline");
+	const headlineB = second.getByLabel("Cargo / Headline");
+	await expect(headlineB).toBeVisible();
+
+	await headlineA.fill("Versão da sessão A");
+	await expect(page.getByText("Rascunho sincronizado")).toBeVisible({ timeout: 10_000 });
+
+	await headlineB.fill("Versão da sessão B");
+	await expect(second.getByRole("dialog")).toBeVisible({ timeout: 10_000 });
+
+	await second.getByRole("button", { name: "Sobrescrever com minhas alterações" }).click();
+
+	await expect(second.getByText("Rascunho sincronizado")).toBeVisible({ timeout: 10_000 });
+	await expect(headlineB).toHaveValue("Versão da sessão B");
+
+	await second.reload();
+	await expect(second.getByLabel("Cargo / Headline")).toHaveValue("Versão da sessão B", {
+		timeout: 10_000,
+	});
+
+	await second.close();
+});
+
 test("should redirect to login when unauthenticated", async ({ page }) => {
 	await page.goto("/dashboard");
 	await expect(page).toHaveURL(/\/login/);

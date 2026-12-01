@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { saveProfileDraft } from "@/app/dashboard/actions";
 import type { ProfileWithRelations } from "@/lib/db/schema";
 import { EditorShell } from "./editor-shell";
 
@@ -12,6 +13,21 @@ vi.mock("@/app/dashboard/actions", () => ({
 	})),
 	unpublishProfile: vi.fn(async () => ({ ok: true, profile: makeProfile() })),
 }));
+
+const saveProfileDraftMock = vi.mocked(saveProfileDraft);
+
+beforeEach(() => {
+	saveProfileDraftMock.mockReset();
+	saveProfileDraftMock.mockImplementation(async () => ({ ok: true, profile: makeProfile() }));
+});
+
+function mockRevisionConflict(profile: ProfileWithRelations) {
+	saveProfileDraftMock.mockImplementation(async () => ({
+		ok: false,
+		error: "O perfil foi alterado em outra sessão.",
+		conflict: { profile },
+	}));
+}
 
 function makeProfile(overrides: Partial<ProfileWithRelations> = {}): ProfileWithRelations {
 	return {
@@ -200,5 +216,90 @@ describe("EditorShell", () => {
 		await user.click(screen.getByRole("button", { name: "Alternar tema do editor" }));
 
 		expect(preview).toHaveAttribute("data-mode", "dark");
+	});
+
+	it("should send the current revision with the autosaved draft", async () => {
+		const user = userEvent.setup();
+		render(<EditorShell profile={makeProfile({ revision: 3 })} />);
+
+		const headline = screen.getByLabelText("Cargo / Headline");
+		await user.clear(headline);
+		await user.type(headline, "Arquiteta de Software");
+
+		await waitFor(
+			() =>
+				expect(saveProfileDraftMock).toHaveBeenCalledWith(
+					expect.objectContaining({ headline: "Arquiteta de Software" }),
+					3,
+				),
+			{ timeout: 3000 },
+		);
+	});
+
+	it("should open the conflict dialog when the save reports a conflict", async () => {
+		const user = userEvent.setup();
+		mockRevisionConflict(makeProfile({ revision: 5, fullName: "Servidor" }));
+		render(<EditorShell profile={makeProfile({ revision: 3 })} />);
+
+		await user.type(screen.getByLabelText("Cargo / Headline"), " remoto");
+
+		expect(await screen.findByRole("dialog", {}, { timeout: 3000 })).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Perfil alterado em outra sessão" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Recarregar versão do servidor" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Sobrescrever com minhas alterações" }),
+		).toBeInTheDocument();
+	});
+
+	it("should adopt the server draft when reloading after a conflict", async () => {
+		const user = userEvent.setup();
+		mockRevisionConflict(makeProfile({ revision: 5, fullName: "Servidor" }));
+		render(<EditorShell profile={makeProfile({ revision: 3 })} />);
+
+		const nameInput = screen.getByLabelText("Nome Completo");
+		await user.clear(nameInput);
+		await user.type(nameInput, "Local");
+
+		await screen.findByRole("dialog", {}, { timeout: 3000 });
+		await user.click(screen.getByRole("button", { name: "Recarregar versão do servidor" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		expect(screen.getByLabelText("Nome Completo")).toHaveValue("Servidor");
+	});
+
+	it("should overwrite with the local draft using the conflict revision", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock.mockImplementationOnce(async () => ({
+			ok: false,
+			error: "O perfil foi alterado em outra sessão.",
+			conflict: { profile: makeProfile({ revision: 5, fullName: "Servidor" }) },
+		}));
+		render(<EditorShell profile={makeProfile({ revision: 3 })} />);
+
+		const nameInput = screen.getByLabelText("Nome Completo");
+		await user.clear(nameInput);
+		await user.type(nameInput, "Local");
+
+		await screen.findByRole("dialog", {}, { timeout: 3000 });
+
+		saveProfileDraftMock.mockImplementation(async () => ({
+			ok: true,
+			profile: makeProfile({ revision: 6, fullName: "Local" }),
+		}));
+
+		await user.click(screen.getByRole("button", { name: "Sobrescrever com minhas alterações" }));
+
+		await waitFor(() => expect(saveProfileDraftMock).toHaveBeenCalledTimes(2), {
+			timeout: 3000,
+		});
+		const secondCall = saveProfileDraftMock.mock.calls[1];
+		expect(secondCall[1]).toBe(5);
+		expect(secondCall[0]).toMatchObject({ fullName: "Local" });
+		expect(screen.getByLabelText("Nome Completo")).toHaveValue("Local");
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 });

@@ -1,13 +1,14 @@
 "use client";
 
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { type ReactElement, useCallback, useMemo, useState, useTransition } from "react";
+import { type ReactElement, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { publishProfile, saveProfileDraft, unpublishProfile } from "@/app/dashboard/actions";
 import { profileToDraft } from "@/lib/db/mappers";
 import type { ColorMode, ProfileWithRelations, Template } from "@/lib/db/schema";
 import type { ProfileDraft } from "@/lib/validation/profile";
 import { AppearanceTab } from "./appearance-tab";
 import { EditorActionBar } from "./editor-action-bar";
+import { EditorConflictDialog } from "./editor-conflict-dialog";
 import { EditorHeader } from "./editor-header";
 import { ExperienceTab } from "./experience-tab";
 import { PreviewPanel } from "./preview-panel";
@@ -32,20 +33,30 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 	>({});
 	const [isPublished, setIsPublished] = useState(profile.isPublished);
 	const [publishPending, startPublish] = useTransition();
+	const [conflict, setConflict] = useState<ProfileWithRelations | null>(null);
+	const revisionRef = useRef(profile.revision);
 
 	const save = useCallback(async (values: ProfileDraft) => {
-		const result = await saveProfileDraft(values);
+		const result = await saveProfileDraft(values, revisionRef.current);
 		if (!result.ok) {
 			if (result.fieldErrors) {
 				setServerFieldErrors(result.fieldErrors as Partial<Record<keyof ProfileDraft, string>>);
 			}
+			if (result.conflict) {
+				setConflict(result.conflict.profile);
+			}
 			throw new Error(result.error ?? "Save failed");
 		}
+		revisionRef.current = result.profile.revision;
 		setServerFieldErrors({});
 		setIsPublished(result.profile.isPublished);
 	}, []);
 
-	const { status, isDirty } = useAutosave({ values: draft, save, delay: 800 });
+	const { status, isDirty, saveNow, resetBaseline } = useAutosave({
+		values: draft,
+		save,
+		delay: 800,
+	});
 
 	const publicSlug = draft.slug?.trim() || profile.slug || "seu-slug";
 	const pdfHref =
@@ -56,15 +67,19 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 
 	const onPublish = () => {
 		startPublish(async () => {
-			const saveResult = await saveProfileDraft(draft);
+			const saveResult = await saveProfileDraft(draft, revisionRef.current);
 			if (!saveResult.ok) {
 				if (saveResult.fieldErrors) {
 					setServerFieldErrors(
 						saveResult.fieldErrors as Partial<Record<keyof ProfileDraft, string>>,
 					);
 				}
+				if (saveResult.conflict) {
+					setConflict(saveResult.conflict.profile);
+				}
 				return;
 			}
+			revisionRef.current = saveResult.profile.revision;
 			setServerFieldErrors({});
 			setIsPublished(saveResult.profile.isPublished);
 
@@ -79,13 +94,35 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 			}
 
 			const nextDraft = profileToDraft(result.profile);
+			revisionRef.current = result.profile.revision;
 			setServerFieldErrors({});
 			setIsPublished(result.profile.isPublished);
 			setInitialDraft(nextDraft);
 			setDraft(nextDraft);
+			resetBaseline(nextDraft);
 			setFormVersion((v) => v + 1);
 		});
 	};
+
+	const handleReload = useCallback(() => {
+		if (!conflict) return;
+		const serverDraft = profileToDraft(conflict);
+		revisionRef.current = conflict.revision;
+		setServerFieldErrors({});
+		setIsPublished(conflict.isPublished);
+		setInitialDraft(serverDraft);
+		setDraft(serverDraft);
+		resetBaseline(serverDraft);
+		setFormVersion((v) => v + 1);
+		setConflict(null);
+	}, [conflict, resetBaseline]);
+
+	const handleOverwrite = useCallback(() => {
+		if (!conflict) return;
+		revisionRef.current = conflict.revision;
+		setConflict(null);
+		void saveNow();
+	}, [conflict, saveNow]);
 
 	const onProfileValuesChange = useCallback((values: ProfileDraft) => {
 		setDraft((current) => ({
@@ -229,6 +266,11 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 					/>
 				</div>
 			</div>
+			<EditorConflictDialog
+				onOverwrite={handleOverwrite}
+				onReload={handleReload}
+				open={conflict !== null}
+			/>
 		</div>
 	);
 }

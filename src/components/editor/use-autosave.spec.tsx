@@ -74,6 +74,48 @@ describe("useAutosave", () => {
 		expect(result.current.status).toBe("error");
 	});
 
+	it("should save the latest values immediately with saveNow", async () => {
+		const save = vi.fn(async () => {});
+		const { result, rerender } = renderHook(({ values }) => useAutosave({ values, save }), {
+			initialProps: { values: { name: "A" } },
+		});
+
+		rerender({ values: { name: "B" } });
+		expect(save).not.toHaveBeenCalled();
+
+		await act(async () => {
+			await result.current.saveNow();
+		});
+
+		expect(save).toHaveBeenCalledTimes(1);
+		expect(save).toHaveBeenCalledWith({ name: "B" });
+		expect(result.current.status).toBe("saved");
+	});
+
+	it("should not save the new baseline values after resetBaseline", async () => {
+		const save = vi.fn(async () => {});
+		const { result, rerender } = renderHook(({ values }) => useAutosave({ values, save }), {
+			initialProps: { values: { name: "A" } },
+		});
+
+		rerender({ values: { name: "B" } });
+		expect(result.current.isDirty).toBe(true);
+
+		act(() => {
+			result.current.resetBaseline({ name: "B" });
+		});
+
+		expect(result.current.isDirty).toBe(false);
+		expect(result.current.status).toBe("idle");
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(1000);
+		});
+
+		expect(save).not.toHaveBeenCalled();
+		expect(result.current.isDirty).toBe(false);
+	});
+
 	it("should save edits made during an in-flight save", async () => {
 		let resolveFirst: (() => void) | undefined;
 		const save = vi

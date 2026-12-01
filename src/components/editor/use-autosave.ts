@@ -14,7 +14,13 @@ export function useAutosave<T>({
 	save: (values: T) => Promise<void> | void;
 	delay?: number;
 	enabled?: boolean;
-}): { status: AutosaveStatus; savedAt: Date | null; isDirty: boolean } {
+}): {
+	status: AutosaveStatus;
+	savedAt: Date | null;
+	isDirty: boolean;
+	saveNow: () => Promise<void>;
+	resetBaseline: (values: T) => void;
+} {
 	const [status, setStatus] = useState<AutosaveStatus>("idle");
 	const [savedAt, setSavedAt] = useState<Date | null>(null);
 	const [isDirty, setIsDirty] = useState(false);
@@ -99,5 +105,19 @@ export function useAutosave<T>({
 		};
 	}, [delay, enabled, flushSave, serialized]);
 
-	return { status, savedAt, isDirty };
+	const resetBaseline = useCallback((values: T) => {
+		if (timerRef.current) {
+			clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
+		queuedRef.current = false;
+		const baseline = JSON.stringify(values);
+		lastSavedSerializedRef.current = baseline;
+		latestSerializedRef.current = baseline;
+		latestValuesRef.current = values;
+		setIsDirty(false);
+		setStatus("idle");
+	}, []);
+
+	return { status, savedAt, isDirty, saveNow: flushSave, resetBaseline };
 }
