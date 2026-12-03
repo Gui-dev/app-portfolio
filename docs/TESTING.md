@@ -98,8 +98,10 @@ src/app/[slug]/…/x.integration.spec.ts   # integration with the database
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, SMTP settings, `NEXT_PUBLIC_APP_URL`, and `E2E_BASE_URL`):
 
 1. **checks:** a `postgres:16-alpine` service supplies the dev and `_test` databases; run
-   `pnpm lint` → `pnpm typecheck` → `pnpm test`. Integration specs migrate `foliocraft_test` on
-   setup, so the test database URL must point at a real Postgres instance.
+   `pnpm lint` → `pnpm typecheck` → `pnpm test:coverage`. Integration specs migrate `foliocraft_test` on
+   setup, so the test database URL must point at a real Postgres instance. The coverage step enforces
+   the global 80% thresholds, and the `coverage/` report is uploaded as the `coverage-report` artifact
+   (`if: always()`, so a threshold failure still ships the report that explains it).
 2. **build:** the same Postgres service and env, then `pnpm db:migrate` → `pnpm build`.
 3. **e2e:** `postgres:16-alpine` and `axllent/mailpit` services, then `pnpm db:migrate` →
    `pnpm seed` (idempotent; safe to repeat) → `pnpm exec playwright install --with-deps chromium`
@@ -135,11 +137,12 @@ Not measured (outside the include globs):
 
 ### Rollout
 
-- **Task 22 (previous baseline):** report-only. There is no coverage threshold today, so a drop is
-  visible in the report but does not fail `pnpm test:coverage`.
+- **Task 22 (previous baseline):** report-only. There was no coverage threshold then, so a drop was
+  visible in the report but did not fail `pnpm test:coverage`.
 - **Task 23:** close the gaps until the scoped paths reach 80%.
-- **Task 24:** enforce 80% for lines, functions, statements and branches on these paths in the CI
-  `checks` job.
+- **Task 24 (current):** 80% for lines, functions, statements and branches is enforced in the CI
+  `checks` job via `pnpm test:coverage` (global thresholds in `vitest.config.mts`, no `perFile`);
+  the report is uploaded as the `coverage-report` artifact.
 
 ### Baseline (2026-12-02, on top of a12e3c8)
 

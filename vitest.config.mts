@@ -11,8 +11,9 @@ export default defineConfig({
 		// the integration project (empty until the database task lands) is
 		// tolerated.
 		passWithNoTests: true,
-		// Report-only for now: Task 23 closes the coverage gaps, Task 24 adds
-		// the 80% gate to CI. Measured paths are the business and UI logic
+		// The 80% floor is enforced (Task 24) globally over the measured set,
+		// not per file, so the thin Radix wrappers in src/components/ui do not
+		// fail on their own. Measured paths are the business and UI logic
 		// (src/lib/**, src/components/**) plus the server-action seams
 		// (src/app/**/actions.ts); route handlers, pages and layouts are
 		// framework glue covered by integration/E2E, and the two
@@ -30,6 +31,12 @@ export default defineConfig({
 				"src/lib/db/test-helpers.ts",
 				"src/lib/db/test-guard.ts",
 			],
+			thresholds: {
+				lines: 80,
+				functions: 80,
+				statements: 80,
+				branches: 80,
+			},
 		},
 		projects: [
 			{
