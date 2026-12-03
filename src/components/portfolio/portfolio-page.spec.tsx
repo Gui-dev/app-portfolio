@@ -223,4 +223,110 @@ describe("PortfolioPage", () => {
 		expect(screen.getByRole("heading", { name: "Experiência Profissional" })).toBeInTheDocument();
 		expect(container.querySelector(".pf-code-prefix")).not.toBeNull();
 	});
+
+	it("should omit the headline and contact row when both are empty", () => {
+		render(
+			<PortfolioPage
+				profile={makeProfile({ headline: null, location: null, contactEmail: null })}
+			/>,
+		);
+
+		expect(screen.queryByText("Engenheiro de Software")).not.toBeInTheDocument();
+		expect(screen.queryByRole("list", { name: "Contato" })).not.toBeInTheDocument();
+	});
+
+	it("should render the intro from social links when there is no bio", () => {
+		render(<PortfolioPage profile={makeProfile({ bio: null })} />);
+
+		expect(screen.getByRole("link", { name: "GitHub" })).toBeInTheDocument();
+		expect(screen.queryByText("Construo produtos com foco em qualidade.")).not.toBeInTheDocument();
+	});
+
+	it("should omit the intro when bio and social links are all empty", () => {
+		const { container } = render(
+			<PortfolioPage profile={makeProfile({ bio: null, githubUrl: null, linkedinUrl: null })} />,
+		);
+
+		expect(screen.queryByRole("list", { name: "Redes sociais" })).not.toBeInTheDocument();
+		expect(container.querySelector(".pf-intro")).toBeNull();
+	});
+
+	it("should render project links and tags independently", () => {
+		render(
+			<PortfolioPage
+				profile={makeProfile({
+					projects: [
+						{
+							id: "proj-repo",
+							profileId: "profile-1",
+							name: "Somente Repo",
+							description: "",
+							repoUrl: "https://github.com/marina/repo",
+							demoUrl: null,
+							tags: [],
+							sortOrder: 0,
+						},
+						{
+							id: "proj-demo",
+							profileId: "profile-1",
+							name: "Somente Demo",
+							description: "Com descrição.",
+							repoUrl: null,
+							demoUrl: "https://demo.dev",
+							tags: ["Next.js"],
+							sortOrder: 1,
+						},
+					],
+				})}
+			/>,
+		);
+
+		expect(screen.getByRole("link", { name: "Repositório de Somente Repo" })).toHaveAttribute(
+			"href",
+			"https://github.com/marina/repo",
+		);
+		expect(screen.queryByRole("link", { name: "Demo de Somente Repo" })).not.toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Demo de Somente Demo" })).toHaveAttribute(
+			"href",
+			"https://demo.dev",
+		);
+		expect(
+			screen.queryByRole("link", { name: "Repositório de Somente Demo" }),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("list", { name: "Tags de Somente Demo" })).toBeInTheDocument();
+		expect(screen.getByText("Next.js")).toBeInTheDocument();
+	});
+
+	it("should omit an experience period and description when they are empty", () => {
+		render(
+			<PortfolioPage
+				profile={makeProfile({
+					experiences: [
+						{
+							id: "exp-sparse",
+							profileId: "profile-1",
+							kind: "volunteer",
+							role: "Apoio Comunitário",
+							company: "ONG",
+							period: "",
+							description: "",
+							sortOrder: 0,
+						},
+					],
+				})}
+			/>,
+		);
+
+		expect(screen.getByText("Voluntário")).toBeInTheDocument();
+		expect(screen.queryByText("2020 - Atual")).not.toBeInTheDocument();
+		expect(screen.queryByText("Liderança técnica.")).not.toBeInTheDocument();
+	});
+
+	it("should render the footer without a name when the profile has none", () => {
+		render(<PortfolioPage profile={makeProfile({ fullName: "" })} />);
+
+		const footer = screen.getByRole("contentinfo", { name: "Rodapé do portfólio" });
+		expect(footer).toHaveTextContent(`© ${new Date().getFullYear()}`);
+		expect(footer).not.toHaveTextContent("Bruce Wayne");
+	});
 });

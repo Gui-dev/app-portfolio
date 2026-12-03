@@ -135,44 +135,42 @@ Not measured (outside the include globs):
 
 ### Rollout
 
-- **Task 22 (this baseline):** report-only. There is no coverage threshold today, so a drop is
+- **Task 22 (previous baseline):** report-only. There is no coverage threshold today, so a drop is
   visible in the report but does not fail `pnpm test:coverage`.
 - **Task 23:** close the gaps until the scoped paths reach 80%.
 - **Task 24:** enforce 80% for lines, functions, statements and branches on these paths in the CI
   `checks` job.
 
-### Baseline (2026-12-01, `e1e2a5c`)
+### Baseline (2026-12-02, on top of a12e3c8)
 
 Command: `mise exec -- pnpm test:coverage`
 
-| Scope                      | Stmts | Branch | Funcs | Lines |
-| -------------------------- | ----: | -----: | ----: | ----: |
-| All files                  | 80.2% |  64.5% | 81.5% | 80.7% |
-| `src/lib`                  | 89.8% |  75.2% | 84.3% | 90.1% |
-| `src/lib/db`               | 84.1% |  68.5% | 85.1% | 85.1% |
-| `src/lib/validation`       | 96.9% | 100.0% | 83.3% | 96.8% |
-| `src/components`           | 77.0% |  61.3% | 80.0% | 77.6% |
-| `src/components/ui`        | 38.9% | 100.0% | 33.3% | 38.9% |
-| `src/components/editor`    | 85.1% |  66.8% | 87.8% | 86.8% |
-| `src/components/portfolio` | 92.7% |  72.3% | 94.1% | 94.7% |
-| `src/components/settings`  | 82.7% |  73.2% | 90.0% | 83.2% |
-| `src/components/auth`      | 15.3% |  25.0% | 11.1% | 15.3% |
-| `src/components/marketing` | 54.5% |   0.0% | 55.6% | 54.5% |
-| `src/app/dashboard`        | 31.9% |  13.8% | 71.4% | 33.3% |
+| Scope                      |  Stmts | Branch |  Funcs |  Lines |
+| -------------------------- | -----: | -----: | -----: | -----: |
+| All files                  |  93.6% |  88.6% |  90.4% |  94.3% |
+| `src/lib`                  |  93.5% |  86.5% |  89.0% |  93.9% |
+| `src/lib/db`               |  88.7% |  85.2% |  86.6% |  89.7% |
+| `src/lib/validation`       | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/components`           |  93.3% |  89.2% |  91.1% |  94.1% |
+| `src/components/ui`        |  38.9% | 100.0% |  33.3% |  38.9% |
+| `src/components/editor`    |  94.1% |  84.1% |  93.5% |  95.4% |
+| `src/components/portfolio` | 100.0% |  95.4% | 100.0% | 100.0% |
+| `src/components/settings`  |  99.0% |  97.6% | 100.0% | 100.0% |
+| `src/components/auth`      |  88.1% |  86.7% |  88.9% |  88.1% |
+| `src/components/marketing` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/app/dashboard`        | 100.0% | 100.0% | 100.0% | 100.0% |
 
-Lowest-covered files by line % (< 100% only). 13 files are at 0.0% lines; the ten alphabetically
-first are shown here, the remaining three are `src/lib/auth-session.ts` (0/2), `src/lib/auth.ts`
-(0/3) and `src/lib/email.ts` (0/2):
+Lowest-covered files by line % (< 100% only), ten lowest shown:
 
-| File                                           | Line % | Covered / Total |
-| ---------------------------------------------- | -----: | --------------: |
-| `src/app/dashboard/settings/actions.ts`        |   0.0% |            0/30 |
-| `src/components/auth/forgot-password-form.tsx` |   0.0% |             0/9 |
-| `src/components/auth/login-form.tsx`           |   0.0% |            0/18 |
-| `src/components/auth/reset-password-form.tsx`  |   0.0% |            0/16 |
-| `src/components/marketing/explore-list.tsx`    |   0.0% |             0/5 |
-| `src/components/ui/select.tsx`                 |   0.0% |             0/5 |
-| `src/components/ui/switch.tsx`                 |   0.0% |             0/1 |
-| `src/components/ui/tabs.tsx`                   |   0.0% |             0/4 |
-| `src/components/ui/textarea.tsx`               |   0.0% |             0/1 |
-| `src/lib/auth-client.ts`                       |   0.0% |             0/1 |
+| File                                      | Line % | Covered / Total |
+| ----------------------------------------- | -----: | --------------: |
+| `src/components/ui/select.tsx`            |   0.0% |             0/5 |
+| `src/components/ui/switch.tsx`            |   0.0% |             0/1 |
+| `src/components/ui/tabs.tsx`              |   0.0% |             0/4 |
+| `src/components/ui/textarea.tsx`          |   0.0% |             0/1 |
+| `src/lib/auth-client.ts`                  |   0.0% |             0/1 |
+| `src/lib/email.ts`                        |   0.0% |             0/2 |
+| `src/components/auth/signup-form.tsx`     |  56.3% |            9/16 |
+| `src/lib/db/auth-schema.ts`               |  75.0% |           12/16 |
+| `src/lib/db/schema.ts`                    |  79.2% |           19/24 |
+| `src/components/editor/preview-panel.tsx` |  85.7% |             6/7 |

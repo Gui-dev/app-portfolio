@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveProfileDraft } from "@/app/dashboard/actions";
+import { publishProfile, saveProfileDraft, unpublishProfile } from "@/app/dashboard/actions";
 import type { ProfileWithRelations } from "@/lib/db/schema";
 import { EditorShell } from "./editor-shell";
 
@@ -15,10 +15,22 @@ vi.mock("@/app/dashboard/actions", () => ({
 }));
 
 const saveProfileDraftMock = vi.mocked(saveProfileDraft);
+const publishProfileMock = vi.mocked(publishProfile);
+const unpublishProfileMock = vi.mocked(unpublishProfile);
 
 beforeEach(() => {
 	saveProfileDraftMock.mockReset();
 	saveProfileDraftMock.mockImplementation(async () => ({ ok: true, profile: makeProfile() }));
+	publishProfileMock.mockReset();
+	publishProfileMock.mockImplementation(async () => ({
+		ok: true,
+		profile: makeProfile({ isPublished: true, revision: 1 }),
+	}));
+	unpublishProfileMock.mockReset();
+	unpublishProfileMock.mockImplementation(async () => ({
+		ok: true,
+		profile: makeProfile({ revision: 1 }),
+	}));
 });
 
 function mockRevisionConflict(profile: ProfileWithRelations) {
@@ -301,5 +313,168 @@ describe("EditorShell", () => {
 		expect(secondCall[0]).toMatchObject({ fullName: "Local" });
 		expect(screen.getByLabelText("Nome Completo")).toHaveValue("Local");
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("should publish a draft and adopt the published result", async () => {
+		const user = userEvent.setup();
+		publishProfileMock.mockResolvedValue({
+			ok: true,
+			profile: makeProfile({ isPublished: true, revision: 1, headline: "Publicado" }),
+		});
+		render(<EditorShell profile={makeProfile({ revision: 0 })} />);
+
+		expect(screen.queryByRole("link", { name: "Exportar PDF" })).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Salvar e Publicar" }));
+
+		await waitFor(() => expect(publishProfileMock).toHaveBeenCalledTimes(1));
+		expect(saveProfileDraftMock).toHaveBeenCalledWith(
+			expect.objectContaining({ slug: "lucas-almeida" }),
+			0,
+		);
+		expect(screen.getByRole("button", { name: "Atualizar publicação" })).toBeInTheDocument();
+		expect(screen.getByLabelText("Cargo / Headline")).toHaveValue("Publicado");
+		const pdf = screen.getByRole("link", { name: "Exportar PDF" });
+		expect(pdf).toHaveAttribute("href", "/api/pdf/lucas-almeida");
+		expect(screen.getByText("Rascunho pronto")).toBeInTheDocument();
+	});
+
+	it("should unpublish a published profile", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock.mockImplementation(async () => ({
+			ok: true,
+			profile: makeProfile({ isPublished: true, revision: 1 }),
+		}));
+		unpublishProfileMock.mockResolvedValue({
+			ok: true,
+			profile: makeProfile({ isPublished: false, revision: 2 }),
+		});
+		render(<EditorShell profile={makeProfile({ isPublished: true, revision: 0 })} />);
+
+		await user.click(screen.getByRole("button", { name: "Atualizar publicação" }));
+
+		await waitFor(() => expect(unpublishProfileMock).toHaveBeenCalledTimes(1));
+		expect(publishProfileMock).not.toHaveBeenCalled();
+		expect(screen.getByRole("button", { name: "Salvar e Publicar" })).toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: "Exportar PDF" })).not.toBeInTheDocument();
+	});
+
+	it("should show a field error returned while publishing", async () => {
+		const user = userEvent.setup();
+		publishProfileMock.mockResolvedValue({
+			ok: false,
+			fieldErrors: { fullName: "Informe seu nome completo." },
+		});
+		render(<EditorShell profile={makeProfile()} />);
+
+		await user.click(screen.getByRole("button", { name: "Salvar e Publicar" }));
+
+		expect(await screen.findByText("Informe seu nome completo.")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Salvar e Publicar" })).toBeInTheDocument();
+	});
+
+	it("should not publish when the pre-publish save reports field errors", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock.mockResolvedValue({
+			ok: false,
+			fieldErrors: { slug: "Este slug já está em uso." },
+		});
+		render(<EditorShell profile={makeProfile()} />);
+
+		await user.click(screen.getByRole("button", { name: "Salvar e Publicar" }));
+
+		expect(await screen.findByText("Este slug já está em uso.")).toBeInTheDocument();
+		expect(publishProfileMock).not.toHaveBeenCalled();
+	});
+
+	it("should open the conflict dialog when publishing hits a conflict", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock.mockResolvedValue({
+			ok: false,
+			error: "O perfil foi alterado em outra sessão.",
+			conflict: { profile: makeProfile({ revision: 5, fullName: "Servidor" }) },
+		});
+		render(<EditorShell profile={makeProfile()} />);
+
+		await user.click(screen.getByRole("button", { name: "Salvar e Publicar" }));
+
+		expect(await screen.findByRole("dialog")).toBeInTheDocument();
+		expect(publishProfileMock).not.toHaveBeenCalled();
+	});
+
+	it("should report an autosave error and disable the PDF export", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock.mockResolvedValue({
+			ok: false,
+			fieldErrors: { headline: "Máximo de 160 caracteres." },
+		});
+		render(<EditorShell profile={makeProfile({ isPublished: true })} />);
+
+		await user.type(screen.getByLabelText("Cargo / Headline"), " x");
+
+		expect(
+			await screen.findByText("Máximo de 160 caracteres.", {}, { timeout: 3000 }),
+		).toBeInTheDocument();
+		expect(
+			await screen.findByText("Erro ao salvar rascunho", {}, { timeout: 3000 }),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: "Exportar PDF" })).not.toBeInTheDocument();
+	});
+
+	it("should hide the PDF export while the draft has unsaved changes", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock.mockImplementation(async () => ({
+			ok: true,
+			profile: makeProfile({ isPublished: true, revision: 1 }),
+		}));
+		render(<EditorShell profile={makeProfile({ isPublished: true })} />);
+
+		expect(screen.getByRole("link", { name: "Exportar PDF" })).toHaveAttribute(
+			"href",
+			"/api/pdf/lucas-almeida",
+		);
+
+		await user.type(screen.getByLabelText("Cargo / Headline"), " remoto");
+
+		await waitFor(() =>
+			expect(screen.queryByRole("link", { name: "Exportar PDF" })).not.toBeInTheDocument(),
+		);
+		expect(screen.getByText("Alterações não salvas")).toBeInTheDocument();
+
+		await waitFor(
+			() => expect(screen.getByRole("link", { name: "Exportar PDF" })).toBeInTheDocument(),
+			{ timeout: 3000 },
+		);
+	});
+
+	it("should not offer the PDF export for a published profile without a slug", () => {
+		render(<EditorShell profile={makeProfile({ isPublished: true, slug: null })} />);
+
+		expect(screen.queryByRole("link", { name: "Exportar PDF" })).not.toBeInTheDocument();
+	});
+
+	it("should switch back to the editor view on mobile", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<EditorShell profile={makeProfile()} />);
+		const workspace = container.querySelector("[data-mobile-view]");
+
+		await user.click(screen.getByRole("button", { name: "Prévia" }));
+		expect(workspace).toHaveAttribute("data-mobile-view", "preview");
+
+		await user.click(screen.getByRole("button", { name: "Editar" }));
+		expect(workspace).toHaveAttribute("data-mobile-view", "edit");
+		expect(screen.getByRole("button", { name: "Editar" })).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("should toggle the preview color mode from the preview toolbar", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<EditorShell profile={makeProfile()} />);
+		const preview = container.querySelector("[data-template]");
+
+		expect(preview).toHaveAttribute("data-mode", "dark");
+
+		await user.click(screen.getByRole("button", { name: "Tema da prévia: Escuro — alternar" }));
+
+		expect(preview).toHaveAttribute("data-mode", "light");
 	});
 });

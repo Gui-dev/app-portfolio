@@ -203,6 +203,160 @@ describe("profile repository", () => {
 		expect(history.map((row) => row.slug)).toEqual(["old-slug"]);
 	});
 
+	it("should fall back to the user slug when the email has no local part", async () => {
+		const u = await seedUser({ id: "no-local", email: "@example.com", name: "No Local" });
+
+		const profile = await ensureProfileAggregate({ userId: u.id, email: u.email, name: null });
+
+		expect(profile.slug).toBe("user");
+		expect(profile.fullName).toBeNull();
+	});
+
+	it("should suffix a reserved email-derived slug", async () => {
+		const u = await seedUser({ id: "reserved", email: "dashboard@example.com" });
+
+		const profile = await ensureProfileAggregate({ userId: u.id, email: u.email, name: u.name });
+
+		expect(profile.slug).toBe("dashboard-2");
+	});
+
+	it("should rethrow a non-unique database error", async () => {
+		await expect(
+			ensureProfileAggregate({
+				userId: crypto.randomUUID(),
+				email: "orphan@example.com",
+				name: "Orphan",
+			}),
+		).rejects.toThrow();
+	});
+
+	it("should create a profile from the email slug and store empty optional fields as null", async () => {
+		const u = await seedUser({ email: "marina.souza@example.com", name: "Marina Souza" });
+
+		const result = await saveProfileAggregate({
+			userId: u.id,
+			email: u.email,
+			name: null,
+			normalizedSlug: "",
+			draft: makeDraft({
+				fullName: "",
+				headline: "",
+				bio: "",
+				location: "",
+				githubUrl: "",
+				linkedinUrl: "",
+			}),
+		});
+
+		expect(result).toEqual({
+			ok: true,
+			profileId: expect.any(String),
+			oldSlug: "marina-souza",
+			slugChanged: false,
+		});
+		if (!result.ok) return;
+
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.id, result.profileId) });
+		expect(row).toMatchObject({
+			slug: "marina-souza",
+			fullName: null,
+			headline: null,
+			bio: null,
+			location: null,
+			githubUrl: null,
+			linkedinUrl: null,
+		});
+	});
+
+	it("should keep the existing slug when the save has no normalized slug", async () => {
+		const u = await seedUser();
+		const first = await saveProfileAggregate({
+			userId: u.id,
+			email: u.email,
+			name: u.name,
+			normalizedSlug: "bruce-wayne",
+			draft: makeDraft({ slug: "bruce-wayne" }),
+		});
+		expect(first.ok).toBe(true);
+		if (!first.ok) return;
+
+		const second = await saveProfileAggregate({
+			userId: u.id,
+			email: u.email,
+			name: u.name,
+			normalizedSlug: "",
+			draft: makeDraft({ slug: "", headline: "Sem slug" }),
+		});
+
+		expect(second).toEqual({
+			ok: true,
+			profileId: first.profileId,
+			oldSlug: "bruce-wayne",
+			slugChanged: false,
+		});
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.id, first.profileId) });
+		expect(row?.slug).toBe("bruce-wayne");
+		expect(row?.headline).toBe("Sem slug");
+	});
+
+	it("should return slug-taken when an existing profile targets another profile's slug", async () => {
+		const owner = await seedUser({ id: "slug-owner", email: "owner@example.com" });
+		await db.insert(profiles).values({
+			userId: owner.id,
+			slug: "owner-slug",
+			fullName: "Owner",
+			contactEmail: owner.email,
+		});
+		const other = await seedUser({ id: "slug-other", email: "other@example.com" });
+		await saveProfileAggregate({
+			userId: other.id,
+			email: other.email,
+			name: other.name,
+			normalizedSlug: "other-slug",
+			draft: makeDraft({ slug: "other-slug" }),
+		});
+
+		const result = await saveProfileAggregate({
+			userId: other.id,
+			email: other.email,
+			name: other.name,
+			normalizedSlug: "owner-slug",
+			draft: makeDraft({ slug: "owner-slug" }),
+		});
+
+		expect(result).toEqual({ ok: false, reason: "slug-taken" });
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.userId, other.id) });
+		expect(row?.slug).toBe("other-slug");
+	});
+
+	it("should adopt a slug for a profile that has none without writing history", async () => {
+		const u = await seedUser();
+		await db.insert(profiles).values({
+			userId: u.id,
+			slug: null,
+			fullName: "Sem Slug",
+			contactEmail: u.email,
+		});
+
+		const result = await saveProfileAggregate({
+			userId: u.id,
+			email: u.email,
+			name: u.name,
+			normalizedSlug: "novo-slug",
+			draft: makeDraft({ slug: "novo-slug" }),
+		});
+
+		expect(result).toEqual({
+			ok: true,
+			profileId: expect.any(String),
+			oldSlug: null,
+			slugChanged: true,
+		});
+		expect(await db.select().from(slugHistory)).toEqual([]);
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.userId, u.id) });
+		expect(row?.slug).toBe("novo-slug");
+	});
+
 	it("should return slug-taken when another profile owns the slug", async () => {
 		const owner = await seedUser({ id: "owner", email: "owner@example.com" });
 		await db.insert(profiles).values({
@@ -442,5 +596,9 @@ describe("profile repository", () => {
 		});
 		expect(unpublished?.isPublished).toBe(false);
 		expect(unpublished?.publishedAt).toBeNull();
+	});
+
+	it("should rethrow a non-unique database error on publish", async () => {
+		await expect(publishProfileById("not-a-uuid", "slug")).rejects.toThrow();
 	});
 });

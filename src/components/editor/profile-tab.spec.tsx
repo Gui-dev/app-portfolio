@@ -98,4 +98,65 @@ describe("ProfileTab", () => {
 
 		expect(screen.getByText("Este slug já está em uso.")).toBeInTheDocument();
 	});
+
+	it("should surface server field errors for every profile field", () => {
+		render(
+			<ProfileTab
+				defaultValues={makeDraft()}
+				onValuesChange={vi.fn()}
+				serverFieldErrors={{
+					bio: "Bio inválida.",
+					contactEmail: "E-mail inválido.",
+					fullName: "Nome inválido.",
+					githubUrl: "GitHub inválido.",
+					headline: "Headline inválida.",
+					linkedinUrl: "LinkedIn inválido.",
+					slug: "",
+				}}
+			/>,
+		);
+
+		for (const message of [
+			"Nome inválido.",
+			"Headline inválida.",
+			"Bio inválida.",
+			"E-mail inválido.",
+			"GitHub inválido.",
+			"LinkedIn inválido.",
+		]) {
+			expect(screen.getByText(message)).toBeInTheDocument();
+		}
+	});
+
+	it("should fall back to the default monogram for an empty name", () => {
+		render(<ProfileTab defaultValues={makeDraft({ fullName: "" })} onValuesChange={vi.fn()} />);
+
+		expect(screen.getByRole("img", { name: "Monograma ??" })).toBeInTheDocument();
+	});
+
+	it("should select the outline avatar style", async () => {
+		const user = userEvent.setup();
+		render(<ProfileTab defaultValues={makeDraft()} onValuesChange={vi.fn()} />);
+
+		const outline = screen.getByRole("button", { name: "Monocromático" });
+		await user.click(outline);
+
+		expect(outline).toHaveAttribute("aria-pressed", "true");
+		expect(screen.getByRole("button", { name: "Indigo/Cyan" })).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+	});
+
+	it("should surface a validation error when the email is invalid", async () => {
+		const user = userEvent.setup();
+		render(<ProfileTab defaultValues={makeDraft()} onValuesChange={vi.fn()} />);
+
+		const email = screen.getByLabelText("E-mail de Contato");
+		await user.clear(email);
+		await user.type(email, "not-an-email");
+		await user.tab();
+
+		expect(await screen.findByText("Informe um e-mail válido.")).toBeInTheDocument();
+	});
 });

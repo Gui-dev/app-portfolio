@@ -100,6 +100,45 @@ describe("DeleteAccountDialog", () => {
 		expect(push).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		["INVALID_CONFIRMATION", "Confirmação inválida. Digite o slug exatamente como exibido."],
+		["SESSION_EXPIRED", "Sua sessão expirou. Entre novamente."],
+		["UNAUTHORIZED", "Sua sessão expirou. Entre novamente."],
+	] as const)("should map the %s error to a readable message", async (error, message) => {
+		const user = await openDialog();
+		deleteAccount.mockResolvedValue({ ok: false, error });
+
+		await user.type(screen.getByLabelText("Digite seu slug para confirmar"), "marina-souza");
+		await user.click(screen.getByRole("button", { name: "Excluir conta permanentemente" }));
+
+		expect(await screen.findByText(message)).toBeInTheDocument();
+		expect(push).not.toHaveBeenCalled();
+	});
+
+	it("should sign out best-effort when the session is already gone", async () => {
+		const user = await openDialog();
+		deleteAccount.mockResolvedValue({ ok: true });
+		signOut.mockRejectedValue(new Error("no session"));
+
+		await user.type(screen.getByLabelText("Digite seu slug para confirmar"), "marina-souza");
+		await user.click(screen.getByRole("button", { name: "Excluir conta permanentemente" }));
+
+		await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+	});
+
+	it("should clear the confirmation when the dialog is cancelled", async () => {
+		const user = await openDialog();
+
+		await user.type(screen.getByLabelText("Digite seu slug para confirmar"), "marina");
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+		await user.click(screen.getByRole("button", { name: "Excluir conta" }));
+		await screen.findByRole("dialog");
+
+		expect(screen.getByLabelText("Digite seu slug para confirmar")).toHaveValue("");
+	});
+
 	it("should disable deletion when the profile slug is missing", () => {
 		render(<DeleteAccountDialog slug="" />);
 
