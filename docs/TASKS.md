@@ -59,6 +59,7 @@ sugerida: **34** (quick win) → **16–21** (refactor/concorrência) → **35�
 | 35  | Landmarks e erros acessíveis    | Não          | `main` no editor, nomes distintos para nav/tablist e `aria-describedby` nos erros                                                                 | `pnpm test && pnpm test:a11y`                                                    | [ ]    |
 | 36  | UX e testes do editor           | Não          | Diálogo de exclusão com `try/finally`, label publicar/despublicar, clipboard seguro, sobrescrever retoma o publicar e publicar aguarda o autosave | `pnpm test && pnpm test:e2e tests/e2e/editor.spec.ts tests/e2e/settings.spec.ts` | [ ]    |
 | 37  | Higiene de config e tipos       | Não          | `DATABASE_URL` só `postgres` e `@types/node` alinhado ao Node 24                                                                                  | `pnpm test && pnpm build`                                                        | [ ]    |
+| 38  | Unique violation no Drizzle     | Não          | `isUniqueViolation` lê `error.cause.code`; retry e `slug-taken` voltam a funcionar em corrida de slug                                             | `pnpm test`                                                                      | [ ]    |
 
 **Decisões fechadas (2026-11-29):** 20/21 revisão otimista; 22–24 começam report-only e só depois
 aplicam 80% no CI; 30 interface agnóstica com adapter opcional; 31 in-memory por instância; 33
