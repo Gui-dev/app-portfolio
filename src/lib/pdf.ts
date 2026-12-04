@@ -20,6 +20,9 @@ interface PdfGlobalState {
 
 const pdfGlobal = globalThis as typeof globalThis & PdfGlobalState;
 
+const PDF_NAVIGATION_TIMEOUT_MS = 30_000;
+const PDF_RENDER_TIMEOUT_MS = 45_000;
+
 type BrowserWithProcess = Browser & {
 	process?: () => { killed?: boolean; kill(signal?: NodeJS.Signals): boolean } | null;
 };
@@ -59,7 +62,9 @@ async function getBrowser(): Promise<Browser> {
 				return browser;
 			})
 			.catch((error: unknown) => {
-				pdfGlobal.__foliocraftPdfBrowserPromise = null;
+				if (pdfGlobal.__foliocraftPdfLaunchGeneration === generation) {
+					pdfGlobal.__foliocraftPdfBrowserPromise = null;
+				}
 				throw error;
 			});
 	}
@@ -94,21 +99,42 @@ export function createPlaywrightRenderer(): PdfRenderer {
 	return {
 		async render(url: string): Promise<Uint8Array> {
 			let page: Page | undefined;
+			let timedOut = false;
+			let timer: ReturnType<typeof setTimeout> | undefined;
 			try {
 				const browser = await getBrowser();
-				page = await browser.newPage();
-				await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
-				await page.emulateMedia({ media: "print" });
-				const pdf = await page.pdf({
-					format: "A4",
-					printBackground: true,
-					preferCSSPageSize: true,
+				const work = (async () => {
+					const opened = await browser.newPage();
+					page = opened;
+					if (timedOut) {
+						await opened.close().catch(() => {});
+						throw new PdfUnavailableError("PDF render timed out");
+					}
+					await opened.goto(url, {
+						waitUntil: "networkidle",
+						timeout: PDF_NAVIGATION_TIMEOUT_MS,
+					});
+					await opened.emulateMedia({ media: "print" });
+					const pdf = await opened.pdf({
+						format: "A4",
+						printBackground: true,
+						preferCSSPageSize: true,
+					});
+					return new Uint8Array(pdf);
+				})();
+				const timeout = new Promise<never>((_, reject) => {
+					timer = setTimeout(() => {
+						timedOut = true;
+						void page?.close().catch(() => {});
+						reject(new PdfUnavailableError("PDF render timed out"));
+					}, PDF_RENDER_TIMEOUT_MS);
 				});
-				return new Uint8Array(pdf);
+				return await Promise.race([work, timeout]);
 			} catch (error) {
 				if (error instanceof PdfUnavailableError) throw error;
 				throw new PdfUnavailableError("Chromium failed to render the PDF");
 			} finally {
+				if (timer) clearTimeout(timer);
 				await page?.close().catch(() => {});
 			}
 		},

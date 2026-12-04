@@ -29,6 +29,24 @@ test("should permanently redirect the old slug to the new one", async ({ page, r
 	expect(response.headers().location).toBe(`/${newSlug}`);
 });
 
+test("should permanently redirect the old slug to the new print page", async ({
+	page,
+	request,
+}) => {
+	const email = uniqueEmail("redirect-print");
+	createdEmails.push(email);
+	const oldSlug = uniqueSlug("old");
+	const newSlug = uniqueSlug("new");
+
+	await createPublishedProfile(page, { email, slug: oldSlug });
+	await page.getByLabel("Slug Público (/seunome)").fill(newSlug);
+	await expect(page.getByText("Rascunho sincronizado")).toBeVisible();
+
+	const response = await request.get(`/${oldSlug}/print`, { maxRedirects: 0 });
+	expect([301, 308]).toContain(response.status());
+	expect(response.headers().location).toBe(`/${newSlug}/print`);
+});
+
 test("should not redirect an old slug after unpublishing", async ({ page, request }) => {
 	const email = uniqueEmail("redirect-unpublish");
 	createdEmails.push(email);
