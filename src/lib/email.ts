@@ -1,5 +1,8 @@
 import nodemailer from "nodemailer";
+import { createEmailSender } from "@/lib/email-sender";
 import { env } from "@/lib/env";
+
+export type { EmailSender, SendEmailInput } from "@/lib/email-sender";
 
 const transporter = nodemailer.createTransport({
 	host: env.SMTP_HOST,
@@ -7,17 +10,4 @@ const transporter = nodemailer.createTransport({
 	secure: false,
 });
 
-type SendEmailInput = {
-	to: string;
-	subject: string;
-	html: string;
-};
-
-export async function sendEmail({ to, subject, html }: SendEmailInput): Promise<void> {
-	await transporter.sendMail({
-		from: env.SMTP_FROM,
-		to,
-		subject,
-		html,
-	});
-}
+export const sendEmail = createEmailSender({ transport: transporter, from: env.SMTP_FROM });
