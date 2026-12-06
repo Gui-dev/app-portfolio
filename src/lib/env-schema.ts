@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+function emptyToUndefined(value: unknown): unknown {
+	return value === "" ? undefined : value;
+}
+
 /**
  * Validated environment variables for the application.
  *
@@ -20,6 +24,12 @@ export const envSchema = z.object({
 	SMTP_PORT: z.coerce.number().int().positive().default(1025),
 	SMTP_FROM: z.string().min(1),
 	NEXT_PUBLIC_APP_URL: z.url(),
+	LOG_LEVEL: z.preprocess(
+		emptyToUndefined,
+		z.enum(["debug", "info", "warn", "error"]).default("info"),
+	),
+	ERROR_REPORTING_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+	ERROR_REPORTING_TOKEN: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 });
 
 export type Env = z.infer<typeof envSchema>;

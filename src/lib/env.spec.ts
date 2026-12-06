@@ -25,4 +25,42 @@ describe("envSchema", () => {
 
 		expect(parsed.SMTP_PORT).toBe(1025);
 	});
+
+	it("should default LOG_LEVEL to info", () => {
+		const parsed = parseEnv(validEnv);
+
+		expect(parsed.LOG_LEVEL).toBe("info");
+	});
+
+	it("should accept the optional error reporting settings", () => {
+		const parsed = parseEnv({
+			...validEnv,
+			LOG_LEVEL: "debug",
+			ERROR_REPORTING_URL: "https://errors.example.com/report",
+			ERROR_REPORTING_TOKEN: "secret-token",
+		});
+
+		expect(parsed.LOG_LEVEL).toBe("debug");
+		expect(parsed.ERROR_REPORTING_URL).toBe("https://errors.example.com/report");
+		expect(parsed.ERROR_REPORTING_TOKEN).toBe("secret-token");
+	});
+
+	it("should reject an unknown LOG_LEVEL", () => {
+		expect(() => parseEnv({ ...validEnv, LOG_LEVEL: "verbose" })).toThrow(
+			expect.objectContaining({ name: "ZodError" }),
+		);
+	});
+
+	it("should treat empty optional values as unset", () => {
+		const parsed = parseEnv({
+			...validEnv,
+			LOG_LEVEL: "",
+			ERROR_REPORTING_URL: "",
+			ERROR_REPORTING_TOKEN: "",
+		});
+
+		expect(parsed.LOG_LEVEL).toBe("info");
+		expect(parsed.ERROR_REPORTING_URL).toBeUndefined();
+		expect(parsed.ERROR_REPORTING_TOKEN).toBeUndefined();
+	});
 });
