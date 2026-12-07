@@ -23,6 +23,8 @@ test("should download a valid pdf from the public page", async ({ request }) => 
 	expect(response.status()).toBe(200);
 	expect(response.headers()["content-type"]).toContain("application/pdf");
 	expect(response.headers()["content-disposition"]).toContain(`attachment; filename="${slug}.pdf"`);
+	expect(response.headers()["x-ratelimit-limit"]).toBeDefined();
+	expect(response.headers()["x-ratelimit-remaining"]).toBeDefined();
 	expect(pdfPrefix(await response.body())).toBe("%PDF-");
 });
 
