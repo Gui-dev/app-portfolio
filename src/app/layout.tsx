@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { env } from "@/lib/env";
+import { buildRootMetadata } from "@/lib/seo";
 import "./globals.css";
 
 const display = Plus_Jakarta_Sans({
@@ -15,10 +17,7 @@ const mono = JetBrains_Mono({
 });
 const serif = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
 
-export const metadata: Metadata = {
-	title: "FolioCraft — Gerador de portfólio e currículo online",
-	description: "Crie, publique e exporte um portfólio profissional online com o FolioCraft.",
-};
+export const metadata: Metadata = buildRootMetadata(env.NEXT_PUBLIC_APP_URL);
 
 export default function RootLayout({
 	children,

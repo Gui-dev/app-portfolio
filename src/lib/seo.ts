@@ -4,8 +4,12 @@ import { env } from "@/lib/env";
 
 const BASE_URL = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
 const MAX_DESCRIPTION_LENGTH = 160;
-const OG_WIDTH = 1200;
-const OG_HEIGHT = 630;
+const ROOT_TITLE = "FolioCraft — Gerador de portfólio e currículo online";
+const ROOT_DESCRIPTION =
+	"Crie, publique e exporte um portfólio profissional online com o FolioCraft.";
+
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
 
 function absoluteUrl(path: string): string {
 	return `${BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
@@ -42,6 +46,34 @@ export function buildProfileOgAlt(profile: ProfileWithRelations): string {
 	return `${displayName(profile)} — ${displayHeadline(profile)} no FolioCraft`;
 }
 
+export function buildRootMetadata(appUrl: string): Metadata {
+	return {
+		metadataBase: new URL(appUrl),
+		title: ROOT_TITLE,
+		description: ROOT_DESCRIPTION,
+		applicationName: "FolioCraft",
+		openGraph: {
+			type: "website",
+			siteName: "FolioCraft",
+			locale: "pt_BR",
+			title: ROOT_TITLE,
+			description: ROOT_DESCRIPTION,
+		},
+		twitter: {
+			card: "summary_large_image",
+			title: ROOT_TITLE,
+			description: ROOT_DESCRIPTION,
+		},
+	};
+}
+
+export function buildCanonicalMetadata(path: string): Metadata {
+	// Only the canonical is set at the page level: a page-level `openGraph`
+	// replaces the inherited root object (title, image and site basics), so
+	// adding `og:url` here would strip those from the page.
+	return { alternates: { canonical: path } };
+}
+
 export function buildProfileMetadata(profile: ProfileWithRelations): Metadata {
 	const title = `${displayName(profile)} — ${displayHeadline(profile)}`;
 	const description = descriptionText(profile);
@@ -62,8 +94,8 @@ export function buildProfileMetadata(profile: ProfileWithRelations): Metadata {
 			images: [
 				{
 					url: imageUrl,
-					width: OG_WIDTH,
-					height: OG_HEIGHT,
+					width: OG_IMAGE_WIDTH,
+					height: OG_IMAGE_HEIGHT,
 					alt: buildProfileOgAlt(profile),
 				},
 			],

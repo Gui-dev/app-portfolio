@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { FeatureGrid } from "@/components/marketing/feature-grid";
 import { Hero } from "@/components/marketing/hero";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
+import { buildCanonicalMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildCanonicalMetadata("/");
 
 export default function Home() {
 	return (

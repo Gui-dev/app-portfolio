@@ -5,7 +5,16 @@ vi.mock("@/lib/env", () => ({
 	env: { NEXT_PUBLIC_APP_URL: "https://foliocraft.app" },
 }));
 
-import { buildPersonJsonLd, buildProfileMetadata, buildProfileOgAlt, safeJsonLd } from "./seo";
+import {
+	buildCanonicalMetadata,
+	buildPersonJsonLd,
+	buildProfileMetadata,
+	buildProfileOgAlt,
+	buildRootMetadata,
+	OG_IMAGE_HEIGHT,
+	OG_IMAGE_WIDTH,
+	safeJsonLd,
+} from "./seo";
 
 function makeProfile(overrides: Partial<ProfileWithRelations> = {}): ProfileWithRelations {
 	return {
@@ -68,6 +77,20 @@ describe("profile SEO", () => {
 		expect(og.images?.[0]?.alt).toBe(buildProfileOgAlt(makeProfile()));
 	});
 
+	it("should lock the profile og image dimensions", () => {
+		const metadata = buildProfileMetadata(makeProfile());
+		const og = metadata.openGraph as {
+			images?: Array<{ url: string; width?: number; height?: number }>;
+		};
+		const twitter = metadata.twitter as { images?: string[] };
+
+		expect(OG_IMAGE_WIDTH).toBe(1200);
+		expect(OG_IMAGE_HEIGHT).toBe(630);
+		expect(og.images?.[0]?.width).toBe(1200);
+		expect(og.images?.[0]?.height).toBe(630);
+		expect(twitter.images?.[0]).toBe("https://foliocraft.app/bruce-wayne/opengraph-image");
+	});
+
 	it("should build a pt-BR og alt without markup", () => {
 		expect(buildProfileOgAlt(makeProfile({ fullName: "<b>Bruce</b> Wayne" }))).toBe(
 			"Bruce Wayne — CEO & Filantropo no FolioCraft",
@@ -98,5 +121,60 @@ describe("profile SEO", () => {
 			addressLocality: "Gotham City",
 		});
 		expect(buildPersonJsonLd(makeProfile({ location: null }))).not.toHaveProperty("address");
+	});
+});
+
+describe("root and canonical SEO", () => {
+	it("should set metadataBase and keep the root title, description, og and twitter basics", () => {
+		const metadata = buildRootMetadata("https://foliocraft.app");
+		const title = "FolioCraft — Gerador de portfólio e currículo online";
+		const description =
+			"Crie, publique e exporte um portfólio profissional online com o FolioCraft.";
+
+		expect(metadata.metadataBase?.href).toBe("https://foliocraft.app/");
+		expect(metadata.title).toBe(title);
+		expect(metadata.description).toBe(description);
+		expect(metadata.applicationName).toBe("FolioCraft");
+		expect(metadata.alternates).toBeUndefined();
+
+		const og = metadata.openGraph as Record<string, unknown>;
+		expect(og).toMatchObject({
+			type: "website",
+			siteName: "FolioCraft",
+			locale: "pt_BR",
+			title,
+			description,
+		});
+		// A root og:url would be inherited by segments with their own canonical.
+		expect(og).not.toHaveProperty("url");
+		// The opengraph-image file convention owns the root image metadata.
+		expect(og).not.toHaveProperty("images");
+
+		expect(metadata.twitter).toMatchObject({
+			card: "summary_large_image",
+			title,
+			description,
+		});
+	});
+
+	it("should not set page-level openGraph that would replace the root one", () => {
+		const root = buildRootMetadata("https://foliocraft.app");
+		const explore = buildCanonicalMetadata("/explore");
+
+		// A page-level openGraph replaces the inherited object in Next, dropping
+		// the root image and site basics, so only the canonical is overridden.
+		expect(explore).not.toHaveProperty("openGraph");
+		expect(root.openGraph).toMatchObject({
+			type: "website",
+			siteName: "FolioCraft",
+			locale: "pt_BR",
+		});
+	});
+
+	it("should build a canonical path without an absolute origin", () => {
+		expect(buildCanonicalMetadata("/explore")).toEqual({
+			alternates: { canonical: "/explore" },
+		});
+		expect(buildCanonicalMetadata("/")).toEqual({ alternates: { canonical: "/" } });
 	});
 });

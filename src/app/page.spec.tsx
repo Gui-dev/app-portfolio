@@ -1,5 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/env", () => ({
+	env: { NEXT_PUBLIC_APP_URL: "https://foliocraft.app" },
+}));
+
 import Home from "./page";
 
 describe("Landing page", () => {

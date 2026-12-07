@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
+import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "@/lib/seo";
 import { BRAND_OG_COLORS } from "@/lib/template";
 
 export const runtime = "nodejs";
-export const size = { width: 1200, height: 630 };
+export const size = { width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT };
 export const contentType = "image/png";
 export const alt = "FolioCraft — Gerador de portfólio e currículo online";
 

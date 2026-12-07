@@ -2,11 +2,12 @@ import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 import { getPublicProfileBySlug } from "@/lib/db/queries";
 import { initials } from "@/lib/initials";
+import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "@/lib/seo";
 import { normalizeSlug } from "@/lib/slug";
 import { templateStyle } from "@/lib/template";
 
 export const runtime = "nodejs";
-export const size = { width: 1200, height: 630 };
+export const size = { width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT };
 export const contentType = "image/png";
 export const alt = "Portfólio no FolioCraft";
 
