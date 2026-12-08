@@ -1,0 +1,96 @@
+# Production deployment for FolioCraft.
+#
+# This file is separate from the development `compose.yaml` (which runs
+# Postgres + Mailpit only). Required values are enforced with ${VAR:?} so a
+# misconfigured deployment fails fast instead of booting with defaults.
+#
+# Usage (first deploy): start only Postgres, migrate it, then build the app
+# image and start the stack. See docs/OPERATIONS.md for the full order.
+#   podman compose -f compose.prod.yaml --env-file .env.production up -d postgres
+#   podman compose -f compose.prod.yaml --env-file .env.production build
+#   podman compose -f compose.prod.yaml --env-file .env.production up -d
+name: foliocraft
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-foliocraft}
+      POSTGRES_USER: ${POSTGRES_USER:-foliocraft}
+      # Raw password used to initialise Postgres. The connection URLs below
+      # carry the same password percent-encoded; see docs/OPERATIONS.md.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    # Loopback-only, for running migrations from a checkout; the app reaches
+    # the database over the compose network instead.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - foliocraft_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      # Host networking lets the build reach a Postgres published on the
+      # host loopback (127.0.0.1:${POSTGRES_PORT:-5433}) while public pages are
+      # prerendered. No defaults: both args must be set explicitly.
+      network: host
+      args:
+        # Baked into canonical/OpenGraph metadata: rebuild when the origin
+        # changes. Must match the runtime NEXT_PUBLIC_APP_URL below.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?set NEXT_PUBLIC_APP_URL}
+        # Migrated database reachable from the build container. The Postgres
+        # service below is not up yet when the image is built, so this points
+        # at the loopback-published port instead.
+        DATABASE_URL: ${BUILD_DATABASE_URL:?set BUILD_DATABASE_URL}
+    image: foliocraft:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      # Published on all interfaces. When a reverse proxy runs on the same
+      # host, bind to loopback instead (APP_PORT=127.0.0.1:3000) and let the
+      # proxy be the only public entry point; see docs/OPERATIONS.md.
+      - "${APP_PORT:-3000}:3000"
+    # Chromium can exhaust the container default 64 MB /dev/shm on large PDFs.
+    shm_size: "1gb"
+    environment:
+      # Explicit URL: the password must be percent-encoded, because raw
+      # reserved characters would make the URL unparseable.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL with a percent-encoded password}
+      # The environment schema requires it; mirrors the runtime URL and is unused.
+      DATABASE_TEST_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?set NEXT_PUBLIC_APP_URL}
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:?set SMTP_PORT}
+      SMTP_FROM: ${SMTP_FROM:?set SMTP_FROM}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ERROR_REPORTING_URL: ${ERROR_REPORTING_URL:-}
+      ERROR_REPORTING_TOKEN: ${ERROR_REPORTING_TOKEN:-}
+      PLAYWRIGHT_CHROMIUM_PATH: /usr/bin/chromium
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  foliocraft_prod_pgdata:
+    # Explicit name so backups/inspection commands match docs/OPERATIONS.md
+    # instead of gaining the compose project prefix.
+    name: foliocraft_prod_pgdata

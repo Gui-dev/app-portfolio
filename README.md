@@ -96,6 +96,37 @@ pnpm dev             # http://localhost:3000
 
 `pnpm seed` is idempotent: it upserts both demo users and profiles and can be run again at any time.
 
+## Container deployment
+
+The production image runs the Next.js standalone server as a non-root `nextjs` user and bundles
+Debian's Chromium for PDF export:
+
+```bash
+# First deploy: create .env.production from the template in docs/OPERATIONS.md,
+# and a populated .env for the migration script (cp .env.example .env, as in Setup).
+podman compose -f compose.prod.yaml --env-file .env.production up -d postgres
+DATABASE_URL='postgresql://foliocraft:<percent-encoded-password>@127.0.0.1:5433/foliocraft' pnpm db:migrate
+IMAGE_TAG="$(git rev-parse --short HEAD)" podman compose -f compose.prod.yaml --env-file .env.production build
+IMAGE_TAG="$(git rev-parse --short HEAD)" podman compose -f compose.prod.yaml --env-file .env.production up -d
+
+# Alternative: build directly (the database must already be migrated).
+podman build --format docker --network=host \
+  --build-arg NEXT_PUBLIC_APP_URL=https://portfolio.example.com \
+  --build-arg DATABASE_URL='postgresql://foliocraft:<percent-encoded-password>@127.0.0.1:5433/foliocraft' \
+  -t docker.io/library/foliocraft:2026-12-07 .
+```
+
+`POSTGRES_PASSWORD` is the raw database password; `DATABASE_URL`, `BUILD_DATABASE_URL` and the build
+arg must carry the same password percent-encoded (`@` → `%40`, `$` → `%24`; generate it with
+`node -p "encodeURIComponent(process.env.POSTGRES_PASSWORD)"`). Single-quote raw values containing
+`$` in `.env.production`, otherwise Compose interpolates them. Both build args are required and have
+no defaults: `NEXT_PUBLIC_APP_URL` is baked into canonical/OpenGraph metadata, and `DATABASE_URL` must
+point at a migrated database because public profiles and the sitemap are prerendered at build time
+(ISR refreshes them afterwards). The build fails early with a clear message if either is missing.
+`compose.prod.yaml` runs Postgres 16 and the app together and tags the image `foliocraft:${IMAGE_TAG}`;
+see [`docs/OPERATIONS.md`](docs/OPERATIONS.md) for the full runbook (environment, migrations, health
+endpoints, PDF/Chromium, backups, upgrades).
+
 ## Demo credentials
 
 | Account | Email             | Password          | Profile               |
@@ -181,8 +212,10 @@ content translation/i18n, or arbitrary user CSS, colors, and fonts.
 
 ## Known limitations
 
-- PDF generation requires a Chromium binary at runtime; a missing browser returns 503.
-- No deployment target is configured. A container is the natural path because PDF rendering needs
-  Chromium; the `PdfRenderer` interface keeps the renderer replaceable.
+- PDF generation requires a Chromium binary at runtime; the production container ships Debian's
+  Chromium, and a missing browser returns 503.
+- Deployment is the container path (`Dockerfile`, `compose.prod.yaml`, `docs/OPERATIONS.md`). The
+  image is a single Next.js standalone server, so horizontal scaling needs an external rate limiter
+  and a shared ISR cache; TLS termination and proxy header sanitization are the operator's job.
 - Custom domains and user-supplied CSS/fonts are deliberately unsupported.
 - Content is pt-BR only; there is no i18n layer.
