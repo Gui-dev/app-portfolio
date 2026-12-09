@@ -11,8 +11,12 @@ export function EditorHeader({ publicSlug }: { publicSlug: string | null }): Rea
 	const [isLight, setIsLight] = useState(false);
 	const slug = publicSlug?.trim() || "seu-slug";
 
-	function copyPublicUrl() {
-		void navigator.clipboard?.writeText?.(`https://foliocraft.app/${slug}`);
+	async function copyPublicUrl() {
+		try {
+			await navigator.clipboard?.writeText?.(`https://foliocraft.app/${slug}`);
+		} catch {
+			// Clipboard may be unavailable or denied; keep the editor stable.
+		}
 	}
 
 	return (

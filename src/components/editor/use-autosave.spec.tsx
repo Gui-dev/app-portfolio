@@ -173,16 +173,15 @@ describe("useAutosave", () => {
 		expect(result.current.status).toBe("saving");
 
 		rerender({ values: { name: "C" } });
+		let pendingSave: Promise<boolean> | undefined;
 		await act(async () => {
-			await result.current.saveNow();
+			pendingSave = result.current.saveNow();
 		});
 		expect(save).toHaveBeenCalledTimes(1);
 
 		await act(async () => {
 			resolveFirst?.();
-			await vi.advanceTimersByTimeAsync(0);
-			await Promise.resolve();
-			await Promise.resolve();
+			await pendingSave;
 		});
 
 		expect(save).toHaveBeenCalledTimes(2);
@@ -253,6 +252,26 @@ describe("useAutosave", () => {
 			await vi.advanceTimersByTimeAsync(2000);
 		});
 
+		expect(save).not.toHaveBeenCalled();
+	});
+
+	it("should mark externally saved values as saved without another save", async () => {
+		const save = vi.fn(async () => {});
+		const { result, rerender } = renderHook(({ values }) => useAutosave({ values, save }), {
+			initialProps: { values: { name: "A" } },
+		});
+
+		act(() => {
+			result.current.markSaved({ name: "B" });
+		});
+
+		expect(result.current.isDirty).toBe(false);
+		expect(result.current.status).toBe("saved");
+
+		rerender({ values: { name: "B" } });
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(1000);
+		});
 		expect(save).not.toHaveBeenCalled();
 	});
 

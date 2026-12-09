@@ -83,5 +83,5 @@ export async function createPublishedProfile(
 
 	await expect(page.getByText("Rascunho sincronizado")).toBeVisible();
 	await page.getByRole("button", { name: "Salvar e Publicar" }).click();
-	await expect(page.getByRole("button", { name: "Atualizar publicação" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Despublicar" })).toBeVisible();
 }

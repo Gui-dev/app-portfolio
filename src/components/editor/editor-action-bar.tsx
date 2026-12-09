@@ -69,7 +69,7 @@ export function EditorActionBar({
 					) : (
 						<Rocket aria-hidden="true" className="size-3" />
 					)}
-					{isPublished ? "Atualizar publicação" : "Salvar e Publicar"}
+					{isPublished ? "Despublicar" : "Salvar e Publicar"}
 				</button>
 			</div>
 		</footer>

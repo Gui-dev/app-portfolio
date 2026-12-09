@@ -35,28 +35,48 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 	const [publishPending, startPublish] = useTransition();
 	const [conflict, setConflict] = useState<ProfileWithRelations | null>(null);
 	const revisionRef = useRef(profile.revision);
+	const latestDraftRef = useRef(draft);
+	const isPublishedRef = useRef(profile.isPublished);
+	const pendingPublishIntentRef = useRef(false);
+	const conflictRef = useRef<ProfileWithRelations | null>(null);
+	const lastSaveOkRef = useRef(true);
+	latestDraftRef.current = draft;
+	isPublishedRef.current = isPublished;
 
-	const save = useCallback(async (values: ProfileDraft) => {
-		const result = await saveProfileDraft(values, revisionRef.current);
-		if (!result.ok) {
-			if (result.fieldErrors) {
-				setServerFieldErrors(result.fieldErrors as Partial<Record<keyof ProfileDraft, string>>);
-			}
-			if (result.conflict) {
-				setConflict(result.conflict.profile);
-			}
-			throw new Error(result.error ?? "Save failed");
-		}
-		revisionRef.current = result.profile.revision;
-		setServerFieldErrors({});
-		setIsPublished(result.profile.isPublished);
+	const setConflictState = useCallback((next: ProfileWithRelations | null) => {
+		conflictRef.current = next;
+		setConflict(next);
 	}, []);
 
-	const { status, isDirty, saveNow, resetBaseline } = useAutosave({
+	const save = useCallback(
+		async (values: ProfileDraft) => {
+			const result = await saveProfileDraft(values, revisionRef.current);
+			if (!result.ok) {
+				lastSaveOkRef.current = false;
+				if (result.fieldErrors) {
+					setServerFieldErrors(result.fieldErrors as Partial<Record<keyof ProfileDraft, string>>);
+				}
+				if (result.conflict) {
+					setConflictState(result.conflict.profile);
+				}
+				throw new Error(result.error ?? "Save failed");
+			}
+			lastSaveOkRef.current = true;
+			revisionRef.current = result.profile.revision;
+			setServerFieldErrors({});
+			setIsPublished(result.profile.isPublished);
+		},
+		[setConflictState],
+	);
+
+	const { status, isDirty, saveNow, markSaved, resetBaseline } = useAutosave({
 		values: draft,
 		save,
 		delay: 800,
 	});
+	const isDirtyRef = useRef(isDirty);
+	isDirtyRef.current = isDirty;
+	const prePublishSaveSatisfiedRef = useRef(false);
 
 	const publicSlug = draft.slug?.trim() || profile.slug || "seu-slug";
 	const pdfHref =
@@ -65,9 +85,37 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 			: undefined;
 	const previewProfile = usePreviewProfile(profile, draft);
 
-	const onPublish = () => {
-		startPublish(async () => {
-			const saveResult = await saveProfileDraft(draft, revisionRef.current);
+	const applyProfileResult = useCallback(
+		(nextProfile: ProfileWithRelations) => {
+			const nextDraft = profileToDraft(nextProfile);
+			revisionRef.current = nextProfile.revision;
+			lastSaveOkRef.current = true;
+			setServerFieldErrors({});
+			setIsPublished(nextProfile.isPublished);
+			setInitialDraft(nextDraft);
+			setDraft(nextDraft);
+			resetBaseline(nextDraft);
+			setFormVersion((v) => v + 1);
+		},
+		[resetBaseline],
+	);
+
+	const runPublishAction = useCallback(async () => {
+		// Wait for any in-flight/queued autosave to settle before publish.
+		const wasDirty = isDirtyRef.current;
+		if (wasDirty) {
+			const flushed = await saveNow();
+			if (!flushed) {
+				if (conflictRef.current) {
+					pendingPublishIntentRef.current = true;
+				}
+				return;
+			}
+		}
+
+		if (!prePublishSaveSatisfiedRef.current) {
+			// Explicit pre-publish save: ensures server has latest draft and surfaces validation/conflicts.
+			const saveResult = await saveProfileDraft(latestDraftRef.current, revisionRef.current);
 			if (!saveResult.ok) {
 				if (saveResult.fieldErrors) {
 					setServerFieldErrors(
@@ -75,32 +123,34 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 					);
 				}
 				if (saveResult.conflict) {
-					setConflict(saveResult.conflict.profile);
+					pendingPublishIntentRef.current = true;
+					setConflictState(saveResult.conflict.profile);
 				}
 				return;
 			}
 			revisionRef.current = saveResult.profile.revision;
+			lastSaveOkRef.current = true;
 			setServerFieldErrors({});
 			setIsPublished(saveResult.profile.isPublished);
+			resetBaseline(latestDraftRef.current);
+		}
+		prePublishSaveSatisfiedRef.current = false;
 
-			const result = saveResult.profile.isPublished
-				? await unpublishProfile()
-				: await publishProfile();
-			if (!result.ok) {
-				if (result.fieldErrors) {
-					setServerFieldErrors(result.fieldErrors as Partial<Record<keyof ProfileDraft, string>>);
-				}
-				return;
+		const result = isPublishedRef.current ? await unpublishProfile() : await publishProfile();
+		if (!result.ok) {
+			if (result.fieldErrors) {
+				setServerFieldErrors(result.fieldErrors as Partial<Record<keyof ProfileDraft, string>>);
 			}
+			return;
+		}
 
-			const nextDraft = profileToDraft(result.profile);
-			revisionRef.current = result.profile.revision;
-			setServerFieldErrors({});
-			setIsPublished(result.profile.isPublished);
-			setInitialDraft(nextDraft);
-			setDraft(nextDraft);
-			resetBaseline(nextDraft);
-			setFormVersion((v) => v + 1);
+		pendingPublishIntentRef.current = false;
+		applyProfileResult(result.profile);
+	}, [applyProfileResult, resetBaseline, saveNow, setConflictState]);
+
+	const onPublish = () => {
+		startPublish(async () => {
+			await runPublishAction();
 		});
 	};
 
@@ -108,21 +158,51 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 		if (!conflict) return;
 		const serverDraft = profileToDraft(conflict);
 		revisionRef.current = conflict.revision;
+		lastSaveOkRef.current = true;
+		pendingPublishIntentRef.current = false;
 		setServerFieldErrors({});
 		setIsPublished(conflict.isPublished);
 		setInitialDraft(serverDraft);
 		setDraft(serverDraft);
 		resetBaseline(serverDraft);
 		setFormVersion((v) => v + 1);
-		setConflict(null);
-	}, [conflict, resetBaseline]);
+		setConflictState(null);
+	}, [conflict, resetBaseline, setConflictState]);
 
 	const handleOverwrite = useCallback(() => {
-		if (!conflict) return;
-		revisionRef.current = conflict.revision;
-		setConflict(null);
-		void saveNow();
-	}, [conflict, saveNow]);
+		const currentConflict = conflictRef.current ?? conflict;
+		if (!currentConflict) return;
+		const shouldResumePublish = pendingPublishIntentRef.current;
+		revisionRef.current = currentConflict.revision;
+		setConflictState(null);
+		void (async () => {
+			const saveResult = await saveProfileDraft(latestDraftRef.current, revisionRef.current);
+			if (!saveResult.ok) {
+				lastSaveOkRef.current = false;
+				if (saveResult.fieldErrors) {
+					setServerFieldErrors(
+						saveResult.fieldErrors as Partial<Record<keyof ProfileDraft, string>>,
+					);
+				}
+				if (saveResult.conflict) {
+					setConflictState(saveResult.conflict.profile);
+				}
+				return;
+			}
+			revisionRef.current = saveResult.profile.revision;
+			lastSaveOkRef.current = true;
+			setServerFieldErrors({});
+			setIsPublished(saveResult.profile.isPublished);
+			markSaved(latestDraftRef.current);
+
+			if (shouldResumePublish) {
+				prePublishSaveSatisfiedRef.current = true;
+				startPublish(async () => {
+					await runPublishAction();
+				});
+			}
+		})();
+	}, [conflict, markSaved, runPublishAction, setConflictState]);
 
 	const onProfileValuesChange = useCallback((values: ProfileDraft) => {
 		setDraft((current) => ({

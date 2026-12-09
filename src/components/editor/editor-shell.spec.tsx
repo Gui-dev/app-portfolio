@@ -335,7 +335,8 @@ describe("EditorShell", () => {
 			expect.objectContaining({ slug: "lucas-almeida" }),
 			0,
 		);
-		expect(screen.getByRole("button", { name: "Atualizar publicação" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Despublicar" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Atualizar publicação" })).not.toBeInTheDocument();
 		expect(screen.getByLabelText("Cargo / Headline")).toHaveValue("Publicado");
 		const pdf = screen.getByRole("link", { name: "Exportar PDF" });
 		expect(pdf).toHaveAttribute("href", "/api/pdf/lucas-almeida");
@@ -354,7 +355,7 @@ describe("EditorShell", () => {
 		});
 		render(<EditorShell profile={makeProfile({ isPublished: true, revision: 0 })} />);
 
-		await user.click(screen.getByRole("button", { name: "Atualizar publicação" }));
+		await user.click(screen.getByRole("button", { name: "Despublicar" }));
 
 		await waitFor(() => expect(unpublishProfileMock).toHaveBeenCalledTimes(1));
 		expect(publishProfileMock).not.toHaveBeenCalled();
@@ -403,6 +404,64 @@ describe("EditorShell", () => {
 
 		expect(await screen.findByRole("dialog")).toBeInTheDocument();
 		expect(publishProfileMock).not.toHaveBeenCalled();
+	});
+
+	it("should resume publishing after overwriting a publish pre-save conflict", async () => {
+		const user = userEvent.setup();
+		saveProfileDraftMock
+			.mockResolvedValueOnce({
+				ok: false,
+				error: "O perfil foi alterado em outra sessão.",
+				conflict: { profile: makeProfile({ revision: 5, fullName: "Servidor" }) },
+			})
+			.mockResolvedValueOnce({ ok: true, profile: makeProfile({ revision: 6 }) });
+		publishProfileMock.mockResolvedValue({
+			ok: true,
+			profile: makeProfile({ isPublished: true, revision: 7, headline: "Publicado" }),
+		});
+		render(<EditorShell profile={makeProfile({ revision: 3 })} />);
+
+		const nameInput = screen.getByLabelText("Nome Completo");
+		await user.clear(nameInput);
+		await user.type(nameInput, "Local");
+		await user.click(screen.getByRole("button", { name: "Salvar e Publicar" }));
+
+		await screen.findByRole("dialog");
+		await user.click(screen.getByRole("button", { name: "Sobrescrever com minhas alterações" }));
+
+		await waitFor(() => expect(publishProfileMock).toHaveBeenCalledTimes(1));
+		expect(saveProfileDraftMock).toHaveBeenLastCalledWith(
+			expect.objectContaining({ fullName: "Local" }),
+			5,
+		);
+		expect(screen.getByRole("button", { name: "Despublicar" })).toBeInTheDocument();
+	});
+
+	it("should wait for an in-flight autosave before publishing", async () => {
+		const user = userEvent.setup();
+		let resolveSave: ((value: { ok: true; profile: ProfileWithRelations }) => void) | undefined;
+		saveProfileDraftMock.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveSave = resolve as (value: { ok: true; profile: ProfileWithRelations }) => void;
+				}),
+		);
+		saveProfileDraftMock.mockResolvedValue({ ok: true, profile: makeProfile({ revision: 1 }) });
+		publishProfileMock.mockResolvedValue({
+			ok: true,
+			profile: makeProfile({ isPublished: true, revision: 2 }),
+		});
+		render(<EditorShell profile={makeProfile({ revision: 0 })} />);
+
+		await user.type(screen.getByLabelText("Cargo / Headline"), " novo");
+		await waitFor(() => expect(saveProfileDraftMock).toHaveBeenCalledTimes(1));
+
+		await user.click(screen.getByRole("button", { name: "Salvar e Publicar" }));
+		// while autosave is unresolved, publish must not start
+		expect(publishProfileMock).not.toHaveBeenCalled();
+
+		resolveSave?.({ ok: true, profile: makeProfile({ revision: 1 }) });
+		await waitFor(() => expect(publishProfileMock).toHaveBeenCalledTimes(1));
 	});
 
 	it("should report an autosave error and disable the PDF export", async () => {

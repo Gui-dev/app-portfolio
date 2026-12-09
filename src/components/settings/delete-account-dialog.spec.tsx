@@ -100,6 +100,21 @@ describe("DeleteAccountDialog", () => {
 		expect(push).not.toHaveBeenCalled();
 	});
 
+	it("should clear pending state when the delete action throws", async () => {
+		const user = await openDialog();
+		deleteAccount.mockRejectedValue(new Error("boom"));
+
+		await user.type(screen.getByLabelText("Digite seu slug para confirmar"), "marina-souza");
+		await user.click(screen.getByRole("button", { name: "Excluir conta permanentemente" }));
+
+		expect(
+			await screen.findByText("Não foi possível excluir a conta. Tente novamente."),
+		).toBeInTheDocument();
+		const confirmButton = screen.getByRole("button", { name: "Excluir conta permanentemente" });
+		expect(confirmButton).toBeEnabled();
+		expect(push).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		["INVALID_CONFIRMATION", "Confirmação inválida. Digite o slug exatamente como exibido."],
 		["SESSION_EXPIRED", "Sua sessão expirou. Entre novamente."],

@@ -121,7 +121,7 @@ test("should be fully operable with the keyboard", async ({ page }) => {
 	await expectVisibleFocus(page.getByRole("button", { name: "Mover Experiência #01 para baixo" }));
 
 	const footerPublish = page.getByRole("button", {
-		name: /Salvar e Publicar|Atualizar publicação/,
+		name: /Salvar e Publicar|Despublicar/,
 	});
 	await tabUntilFocused(page, footerPublish);
 	await expectVisibleFocus(footerPublish);

@@ -47,24 +47,28 @@ export function DeleteAccountDialog({ slug }: { slug: string }) {
 		setError(null);
 		setIsPending(true);
 
-		const result = await deleteAccount({ slug: confirmation });
-
-		if (!result.ok) {
-			setError(deleteErrorMessage(result.error));
-			setIsPending(false);
-			return;
-		}
-
 		try {
-			await authClient.signOut();
-		} catch {
-			// Best effort: the account is already gone.
-		}
+			const result = await deleteAccount({ slug: confirmation });
 
-		setIsPending(false);
-		setOpen(false);
-		router.refresh();
-		router.push("/login");
+			if (!result.ok) {
+				setError(deleteErrorMessage(result.error));
+				return;
+			}
+
+			try {
+				await authClient.signOut();
+			} catch {
+				// Best effort: the account is already gone.
+			}
+
+			setOpen(false);
+			router.refresh();
+			router.push("/login");
+		} catch {
+			setError(deleteErrorMessage("DELETE_FAILED"));
+		} finally {
+			setIsPending(false);
+		}
 	}
 
 	return (

@@ -56,7 +56,7 @@ test("should not redirect an old slug after unpublishing", async ({ page, reques
 	await createPublishedProfile(page, { email, slug: oldSlug });
 	await page.getByLabel("Slug Público (/seunome)").fill(newSlug);
 	await expect(page.getByText("Rascunho sincronizado")).toBeVisible();
-	await page.getByRole("button", { name: "Atualizar publicação" }).click();
+	await page.getByRole("button", { name: "Despublicar" }).click();
 	await expect(page.getByRole("button", { name: "Salvar e Publicar" })).toBeVisible();
 
 	const response = await request.get(`/${oldSlug}`, { maxRedirects: 0 });

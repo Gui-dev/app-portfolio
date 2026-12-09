@@ -16,6 +16,13 @@ describe("EditorActionBar", () => {
 		expect(screen.getByRole("button", { name: "Salvar e Publicar" })).toBeInTheDocument();
 	});
 
+	it("should render a truthful unpublish label when the profile is published", () => {
+		render(<EditorActionBar isPublished />);
+
+		expect(screen.getByRole("button", { name: "Despublicar" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Atualizar publicação" })).not.toBeInTheDocument();
+	});
+
 	it('should mark both buttons as type="button"', () => {
 		render(<EditorActionBar />);
 

@@ -42,6 +42,21 @@ describe("EditorHeader", () => {
 		expect(writeText).toHaveBeenCalledWith("https://foliocraft.app/marina-souza");
 	});
 
+	it("should not throw when clipboard copy is unavailable or rejects", async () => {
+		const user = userEvent.setup();
+		const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+		Object.defineProperty(navigator, "clipboard", {
+			configurable: true,
+			value: { writeText },
+		});
+
+		render(<EditorHeader publicSlug="marina-souza" />);
+		await user.click(screen.getByRole("button", { name: "Copiar link do portfólio" }));
+
+		expect(writeText).toHaveBeenCalledWith("https://foliocraft.app/marina-souza");
+		expect(screen.getByRole("button", { name: "Copiar link do portfólio" })).toBeEnabled();
+	});
+
 	it("should link to the account settings page", () => {
 		render(<EditorHeader publicSlug="marina-souza" />);
 
