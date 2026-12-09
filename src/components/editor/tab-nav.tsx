@@ -23,7 +23,7 @@ const focusRing =
 
 export function TabNav(): ReactElement {
 	return (
-		<nav aria-label="Seções do editor" className="w-full">
+		<nav aria-label="Navegação do editor" className="w-full">
 			<TabsPrimitive.List
 				aria-label="Seções do editor"
 				className="flex w-full items-center gap-1 border-b border-border/80 bg-surface-2 px-6 pt-3"

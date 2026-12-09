@@ -148,6 +148,8 @@ export function ProfileForm({
 						Nome Completo
 					</label>
 					<input
+						aria-describedby={fieldError("fullName") ? `${ids.name}-error` : undefined}
+						aria-invalid={fieldError("fullName") ? "true" : undefined}
 						className={inputClass}
 						id={ids.name}
 						type="text"
@@ -155,7 +157,11 @@ export function ProfileForm({
 							onChange: () => clearErrors("fullName"),
 						})}
 					/>
-					{fieldError("fullName") ? <p className={errorClass}>{fieldError("fullName")}</p> : null}
+					{fieldError("fullName") ? (
+						<p className={errorClass} id={`${ids.name}-error`}>
+							{fieldError("fullName")}
+						</p>
+					) : null}
 				</div>
 				<div>
 					<label className={labelClass} htmlFor={ids.slug}>
@@ -166,6 +172,8 @@ export function ProfileForm({
 							/
 						</span>
 						<input
+							aria-describedby={fieldError("slug") ? `${ids.slug}-error` : undefined}
+							aria-invalid={fieldError("slug") ? "true" : undefined}
 							className="ml-1 w-full bg-transparent font-mono text-xs leading-4 text-accent-soft focus:outline-none"
 							id={ids.slug}
 							type="text"
@@ -177,7 +185,11 @@ export function ProfileForm({
 					<p className="mt-1 font-mono text-[11px] leading-4 text-muted">
 						foliocraft.app/<span className="text-accent-soft">{slug || "seu-slug"}</span>
 					</p>
-					{fieldError("slug") ? <p className={errorClass}>{fieldError("slug")}</p> : null}
+					{fieldError("slug") ? (
+						<p className={errorClass} id={`${ids.slug}-error`}>
+							{fieldError("slug")}
+						</p>
+					) : null}
 				</div>
 			</div>
 
@@ -185,16 +197,37 @@ export function ProfileForm({
 				<label className={labelClass} htmlFor={ids.headline}>
 					Cargo / Headline
 				</label>
-				<input className={inputClass} id={ids.headline} type="text" {...register("headline")} />
-				{fieldError("headline") ? <p className={errorClass}>{fieldError("headline")}</p> : null}
+				<input
+					aria-describedby={fieldError("headline") ? `${ids.headline}-error` : undefined}
+					aria-invalid={fieldError("headline") ? "true" : undefined}
+					className={inputClass}
+					id={ids.headline}
+					type="text"
+					{...register("headline")}
+				/>
+				{fieldError("headline") ? (
+					<p className={errorClass} id={`${ids.headline}-error`}>
+						{fieldError("headline")}
+					</p>
+				) : null}
 			</div>
 
 			<div>
 				<label className={labelClass} htmlFor={ids.bio}>
 					Bio Resumida
 				</label>
-				<textarea className={textareaClass} id={ids.bio} {...register("bio")} />
-				{fieldError("bio") ? <p className={errorClass}>{fieldError("bio")}</p> : null}
+				<textarea
+					aria-describedby={fieldError("bio") ? `${ids.bio}-error` : undefined}
+					aria-invalid={fieldError("bio") ? "true" : undefined}
+					className={textareaClass}
+					id={ids.bio}
+					{...register("bio")}
+				/>
+				{fieldError("bio") ? (
+					<p className={errorClass} id={`${ids.bio}-error`}>
+						{fieldError("bio")}
+					</p>
+				) : null}
 			</div>
 
 			<div className="grid gap-4 sm:grid-cols-2">
@@ -208,9 +241,18 @@ export function ProfileForm({
 					<label className={labelClass} htmlFor={ids.email}>
 						E-mail de Contato
 					</label>
-					<input className={inputClass} id={ids.email} type="text" {...register("contactEmail")} />
+					<input
+						aria-describedby={fieldError("contactEmail") ? `${ids.email}-error` : undefined}
+						aria-invalid={fieldError("contactEmail") ? "true" : undefined}
+						className={inputClass}
+						id={ids.email}
+						type="text"
+						{...register("contactEmail")}
+					/>
 					{fieldError("contactEmail") ? (
-						<p className={errorClass}>{fieldError("contactEmail")}</p>
+						<p className={errorClass} id={`${ids.email}-error`}>
+							{fieldError("contactEmail")}
+						</p>
 					) : null}
 				</div>
 			</div>
@@ -220,21 +262,36 @@ export function ProfileForm({
 					<label className={labelClass} htmlFor={ids.github}>
 						GitHub (usuário)
 					</label>
-					<input className={inputClass} id={ids.github} type="text" {...register("githubUrl")} />
-					{fieldError("githubUrl") ? <p className={errorClass}>{fieldError("githubUrl")}</p> : null}
+					<input
+						aria-describedby={fieldError("githubUrl") ? `${ids.github}-error` : undefined}
+						aria-invalid={fieldError("githubUrl") ? "true" : undefined}
+						className={inputClass}
+						id={ids.github}
+						type="text"
+						{...register("githubUrl")}
+					/>
+					{fieldError("githubUrl") ? (
+						<p className={errorClass} id={`${ids.github}-error`}>
+							{fieldError("githubUrl")}
+						</p>
+					) : null}
 				</div>
 				<div>
 					<label className={labelClass} htmlFor={ids.linkedin}>
 						LinkedIn
 					</label>
 					<input
+						aria-describedby={fieldError("linkedinUrl") ? `${ids.linkedin}-error` : undefined}
+						aria-invalid={fieldError("linkedinUrl") ? "true" : undefined}
 						className={inputClass}
 						id={ids.linkedin}
 						type="text"
 						{...register("linkedinUrl")}
 					/>
 					{fieldError("linkedinUrl") ? (
-						<p className={errorClass}>{fieldError("linkedinUrl")}</p>
+						<p className={errorClass} id={`${ids.linkedin}-error`}>
+							{fieldError("linkedinUrl")}
+						</p>
 					) : null}
 				</div>
 			</div>

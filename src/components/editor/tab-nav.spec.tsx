@@ -29,8 +29,9 @@ describe("TabNav", () => {
 	it("should render all five tabs in order with the expected labels", () => {
 		renderTabNav("profile");
 
-		expect(screen.getByRole("navigation", { name: "Seções do editor" })).toBeInTheDocument();
+		expect(screen.getByRole("navigation", { name: "Navegação do editor" })).toBeInTheDocument();
 		expect(screen.getByRole("tablist", { name: "Seções do editor" })).toBeInTheDocument();
+		expect(screen.queryByRole("navigation", { name: "Seções do editor" })).not.toBeInTheDocument();
 		expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([...labels]);
 	});
 

@@ -202,7 +202,8 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 			</div>
 
 			<div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-				<aside
+				<main
+					aria-label="Área do editor"
 					className={`min-h-0 w-full border-r border-border lg:flex lg:w-[55%] lg:flex-col ${
 						mobileView === "edit" ? "flex flex-col" : "hidden"
 					}`}
@@ -257,7 +258,7 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 						publishPending={publishPending}
 						status={status}
 					/>
-				</aside>
+				</main>
 				<div className={`min-h-0 flex-1 ${mobileView === "preview" ? "block" : "hidden"} lg:block`}>
 					<PreviewPanel
 						onColorModeChange={onColorModeChange}

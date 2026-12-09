@@ -47,6 +47,7 @@ export function ForgotPasswordForm() {
 						E-mail
 					</label>
 					<input
+						aria-describedby={errors.email ? "forgot-email-error" : undefined}
 						aria-invalid={errors.email ? "true" : undefined}
 						className={inputClass}
 						id="forgot-email"
@@ -54,7 +55,7 @@ export function ForgotPasswordForm() {
 						{...register("email")}
 					/>
 					{errors.email ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="forgot-email-error" role="alert">
 							{errors.email.message}
 						</p>
 					) : null}

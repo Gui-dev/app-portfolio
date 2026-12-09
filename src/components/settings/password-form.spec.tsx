@@ -20,9 +20,12 @@ describe("PasswordForm", () => {
 
 		await user.type(screen.getByLabelText("Nova senha"), "newpassword123");
 		await user.type(screen.getByLabelText("Confirmar nova senha"), "newpassword123");
+		const currentPassword = screen.getByLabelText("Senha atual");
 		await user.click(screen.getByRole("button", { name: "Salvar nova senha" }));
 
 		expect(await screen.findByText("Informe sua senha atual.")).toBeInTheDocument();
+		expect(currentPassword).toHaveAttribute("aria-invalid", "true");
+		expect(currentPassword).toHaveAccessibleDescription("Informe sua senha atual.");
 		expect(changePassword).not.toHaveBeenCalled();
 	});
 

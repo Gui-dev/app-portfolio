@@ -64,6 +64,7 @@ export function SignupForm() {
 						Nome
 					</label>
 					<input
+						aria-describedby={errors.name ? "signup-name-error" : undefined}
 						aria-invalid={errors.name ? "true" : undefined}
 						className={inputClass}
 						id="signup-name"
@@ -71,7 +72,7 @@ export function SignupForm() {
 						{...register("name")}
 					/>
 					{errors.name ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="signup-name-error" role="alert">
 							{errors.name.message}
 						</p>
 					) : null}
@@ -81,6 +82,7 @@ export function SignupForm() {
 						E-mail
 					</label>
 					<input
+						aria-describedby={errors.email ? "signup-email-error" : undefined}
 						aria-invalid={errors.email ? "true" : undefined}
 						className={inputClass}
 						id="signup-email"
@@ -88,7 +90,7 @@ export function SignupForm() {
 						{...register("email")}
 					/>
 					{errors.email ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="signup-email-error" role="alert">
 							{errors.email.message}
 						</p>
 					) : null}
@@ -98,6 +100,7 @@ export function SignupForm() {
 						Senha
 					</label>
 					<input
+						aria-describedby={errors.password ? "signup-password-error" : undefined}
 						aria-invalid={errors.password ? "true" : undefined}
 						className={inputClass}
 						id="signup-password"
@@ -105,7 +108,7 @@ export function SignupForm() {
 						{...register("password")}
 					/>
 					{errors.password ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="signup-password-error" role="alert">
 							{errors.password.message}
 						</p>
 					) : null}
@@ -115,6 +118,7 @@ export function SignupForm() {
 						Confirmar senha
 					</label>
 					<input
+						aria-describedby={errors.confirmPassword ? "signup-confirm-password-error" : undefined}
 						aria-invalid={errors.confirmPassword ? "true" : undefined}
 						className={inputClass}
 						id="signup-confirm-password"
@@ -122,7 +126,7 @@ export function SignupForm() {
 						{...register("confirmPassword")}
 					/>
 					{errors.confirmPassword ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="signup-confirm-password-error" role="alert">
 							{errors.confirmPassword.message}
 						</p>
 					) : null}

@@ -65,6 +65,7 @@ export function LoginForm({ githubEnabled }: LoginFormProps) {
 						E-mail
 					</label>
 					<input
+						aria-describedby={errors.email ? "login-email-error" : undefined}
 						aria-invalid={errors.email ? "true" : undefined}
 						className={inputClass}
 						id="login-email"
@@ -72,7 +73,7 @@ export function LoginForm({ githubEnabled }: LoginFormProps) {
 						{...register("email")}
 					/>
 					{errors.email ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="login-email-error" role="alert">
 							{errors.email.message}
 						</p>
 					) : null}
@@ -82,6 +83,7 @@ export function LoginForm({ githubEnabled }: LoginFormProps) {
 						Senha
 					</label>
 					<input
+						aria-describedby={errors.password ? "login-password-error" : undefined}
 						aria-invalid={errors.password ? "true" : undefined}
 						className={inputClass}
 						id="login-password"
@@ -89,7 +91,7 @@ export function LoginForm({ githubEnabled }: LoginFormProps) {
 						{...register("password")}
 					/>
 					{errors.password ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="login-password-error" role="alert">
 							{errors.password.message}
 						</p>
 					) : null}

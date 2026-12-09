@@ -79,8 +79,20 @@ for (const route of PUBLIC_ROUTES) {
 test("should have no serious or critical violations on /dashboard", async ({ page }) => {
 	await loginDemo(page);
 	await expect(page.getByLabel("Cargo / Headline")).toBeVisible();
+	await expect(page.getByRole("main", { name: "Área do editor" })).toBeVisible();
+	await expect(page.getByRole("navigation", { name: "Navegação do editor" })).toBeVisible();
+	await expect(page.getByRole("tablist", { name: "Seções do editor" })).toBeVisible();
 	await page.waitForLoadState("networkidle");
 	await expectNoSeriousViolations(page);
+});
+
+test("should describe field errors on /login", async ({ page }) => {
+	await page.goto("/login");
+	await page.getByRole("button", { name: "Entrar" }).click();
+
+	const email = page.getByLabel("E-mail");
+	await expect(email).toHaveAttribute("aria-invalid", "true");
+	await expect(email).toHaveAccessibleDescription("Informe um e-mail válido.");
 });
 
 test("should be fully operable with the keyboard", async ({ page }) => {

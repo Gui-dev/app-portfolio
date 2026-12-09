@@ -45,4 +45,17 @@ describe("ProjectsForm", () => {
 		expect(screen.getAllByRole("article")).toHaveLength(1);
 		expect(screen.getByLabelText("Nome do Projeto")).toHaveValue("B");
 	});
+
+	it("should describe the inline error of an invalid repository URL", async () => {
+		const user = userEvent.setup();
+		render(<ProjectsForm defaultValues={[makeProject()]} onValuesChange={vi.fn()} />);
+
+		const repo = screen.getByLabelText("Link Repositório");
+		await user.type(repo, "ftp://example.com/repo");
+		await user.tab();
+
+		expect(await screen.findByText("Informe uma URL http(s) válida.")).toBeInTheDocument();
+		expect(repo).toHaveAttribute("aria-invalid", "true");
+		expect(repo).toHaveAccessibleDescription("Informe uma URL http(s) válida.");
+	});
 });

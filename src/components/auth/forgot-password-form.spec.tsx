@@ -18,10 +18,13 @@ describe("ForgotPasswordForm", () => {
 		const user = userEvent.setup();
 		render(<ForgotPasswordForm />);
 
-		await user.type(screen.getByLabelText("E-mail"), "not-an-email");
+		const email = screen.getByLabelText("E-mail");
+		await user.type(email, "not-an-email");
 		await user.click(screen.getByRole("button", { name: "Enviar link" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Informe um e-mail válido.");
+		expect(email).toHaveAttribute("aria-invalid", "true");
+		expect(email).toHaveAccessibleDescription("Informe um e-mail válido.");
 		expect(requestPasswordReset).not.toHaveBeenCalled();
 	});
 

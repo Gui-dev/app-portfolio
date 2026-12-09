@@ -141,13 +141,17 @@ export function ProjectsForm({
 										Nome do Projeto
 									</label>
 									<input
+										aria-describedby={itemErrors?.name?.message ? `${ids.name}-error` : undefined}
+										aria-invalid={itemErrors?.name?.message ? "true" : undefined}
 										className={fieldClass}
 										id={ids.name}
 										type="text"
 										{...register(`projects.${index}.name` as const)}
 									/>
 									{itemErrors?.name?.message ? (
-										<p className={errorClass}>{itemErrors.name.message}</p>
+										<p className={errorClass} id={`${ids.name}-error`}>
+											{itemErrors.name.message}
+										</p>
 									) : null}
 								</div>
 								<div>
@@ -155,6 +159,10 @@ export function ProjectsForm({
 										Tecnologias (separadas por vírgula)
 									</label>
 									<input
+										aria-describedby={
+											itemErrors?.tags?.message ? `${ids.technologies}-error` : undefined
+										}
+										aria-invalid={itemErrors?.tags?.message ? "true" : undefined}
 										className={fieldClass}
 										id={ids.technologies}
 										onChange={(event) => {
@@ -169,7 +177,9 @@ export function ProjectsForm({
 										value={tagValue}
 									/>
 									{itemErrors?.tags?.message ? (
-										<p className={errorClass}>{itemErrors.tags.message}</p>
+										<p className={errorClass} id={`${ids.technologies}-error`}>
+											{itemErrors.tags.message}
+										</p>
 									) : null}
 								</div>
 							</div>
@@ -179,12 +189,18 @@ export function ProjectsForm({
 									Descrição curta
 								</label>
 								<textarea
+									aria-describedby={
+										itemErrors?.description?.message ? `${ids.description}-error` : undefined
+									}
+									aria-invalid={itemErrors?.description?.message ? "true" : undefined}
 									className={textareaClass}
 									id={ids.description}
 									{...register(`projects.${index}.description` as const)}
 								/>
 								{itemErrors?.description?.message ? (
-									<p className={errorClass}>{itemErrors.description.message}</p>
+									<p className={errorClass} id={`${ids.description}-error`}>
+										{itemErrors.description.message}
+									</p>
 								) : null}
 							</div>
 
@@ -194,13 +210,19 @@ export function ProjectsForm({
 										Link Repositório
 									</label>
 									<input
+										aria-describedby={
+											itemErrors?.repoUrl?.message ? `${ids.repo}-error` : undefined
+										}
+										aria-invalid={itemErrors?.repoUrl?.message ? "true" : undefined}
 										className={fieldClass}
 										id={ids.repo}
 										type="text"
 										{...register(`projects.${index}.repoUrl` as const)}
 									/>
 									{itemErrors?.repoUrl?.message ? (
-										<p className={errorClass}>{itemErrors.repoUrl.message}</p>
+										<p className={errorClass} id={`${ids.repo}-error`}>
+											{itemErrors.repoUrl.message}
+										</p>
 									) : null}
 								</div>
 								<div>
@@ -208,13 +230,19 @@ export function ProjectsForm({
 										Link Demo Ao Vivo
 									</label>
 									<input
+										aria-describedby={
+											itemErrors?.demoUrl?.message ? `${ids.demo}-error` : undefined
+										}
+										aria-invalid={itemErrors?.demoUrl?.message ? "true" : undefined}
 										className={fieldClass}
 										id={ids.demo}
 										type="text"
 										{...register(`projects.${index}.demoUrl` as const)}
 									/>
 									{itemErrors?.demoUrl?.message ? (
-										<p className={errorClass}>{itemErrors.demoUrl.message}</p>
+										<p className={errorClass} id={`${ids.demo}-error`}>
+											{itemErrors.demoUrl.message}
+										</p>
 									) : null}
 								</div>
 							</div>

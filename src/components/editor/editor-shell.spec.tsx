@@ -74,9 +74,12 @@ describe("EditorShell", () => {
 
 		expect(screen.getByText("FolioCraft")).toBeInTheDocument();
 		expect(container).toHaveTextContent("foliocraft.app/lucas-almeida");
-		expect(screen.getByRole("navigation", { name: "Seções do editor" })).toBeInTheDocument();
+		expect(screen.getByRole("navigation", { name: "Navegação do editor" })).toBeInTheDocument();
 		expect(screen.getByRole("tablist", { name: "Seções do editor" })).toBeInTheDocument();
 		expect(screen.getAllByRole("tab")).toHaveLength(5);
+		expect(screen.getAllByRole("main")).toHaveLength(1);
+		expect(screen.getByRole("main", { name: "Área do editor" })).toBeInTheDocument();
+		expect(screen.getByRole("complementary", { name: "Prévia do portfólio" })).toBeInTheDocument();
 	});
 
 	it("should render the action bar with the publish button", () => {

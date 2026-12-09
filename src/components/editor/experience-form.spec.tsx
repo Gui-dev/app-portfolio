@@ -93,5 +93,7 @@ describe("ExperienceForm", () => {
 		await user.tab();
 
 		expect(await screen.findByText("Informe o cargo ou papel.")).toBeInTheDocument();
+		expect(roleInput).toHaveAttribute("aria-invalid", "true");
+		expect(roleInput).toHaveAccessibleDescription("Informe o cargo ou papel.");
 	});
 });

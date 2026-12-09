@@ -221,6 +221,8 @@ export function ExperienceForm({
 										Cargo ou Papel Exercido
 									</label>
 									<input
+										aria-describedby={itemErrors?.role?.message ? `${ids.role}-error` : undefined}
+										aria-invalid={itemErrors?.role?.message ? "true" : undefined}
 										className={fieldClass}
 										id={ids.role}
 										type="text"
@@ -229,7 +231,9 @@ export function ExperienceForm({
 										})}
 									/>
 									{itemErrors?.role?.message ? (
-										<p className={errorClass}>{itemErrors.role.message}</p>
+										<p className={errorClass} id={`${ids.role}-error`}>
+											{itemErrors.role.message}
+										</p>
 									) : null}
 								</div>
 								<div>
@@ -237,13 +241,19 @@ export function ExperienceForm({
 										Empresa, Projeto ou Instituição
 									</label>
 									<input
+										aria-describedby={
+											itemErrors?.company?.message ? `${ids.company}-error` : undefined
+										}
+										aria-invalid={itemErrors?.company?.message ? "true" : undefined}
 										className={fieldClass}
 										id={ids.company}
 										type="text"
 										{...register(`experiences.${index}.company` as const)}
 									/>
 									{itemErrors?.company?.message ? (
-										<p className={errorClass}>{itemErrors.company.message}</p>
+										<p className={errorClass} id={`${ids.company}-error`}>
+											{itemErrors.company.message}
+										</p>
 									) : null}
 								</div>
 							</div>
@@ -253,13 +263,17 @@ export function ExperienceForm({
 									Período
 								</label>
 								<input
+									aria-describedby={itemErrors?.period?.message ? `${ids.period}-error` : undefined}
+									aria-invalid={itemErrors?.period?.message ? "true" : undefined}
 									className={fieldClass}
 									id={ids.period}
 									type="text"
 									{...register(`experiences.${index}.period` as const)}
 								/>
 								{itemErrors?.period?.message ? (
-									<p className={errorClass}>{itemErrors.period.message}</p>
+									<p className={errorClass} id={`${ids.period}-error`}>
+										{itemErrors.period.message}
+									</p>
 								) : null}
 							</div>
 
@@ -268,12 +282,18 @@ export function ExperienceForm({
 									Entregas e Resultados (Foque no impacto técnico)
 								</label>
 								<textarea
+									aria-describedby={
+										itemErrors?.description?.message ? `${ids.description}-error` : undefined
+									}
+									aria-invalid={itemErrors?.description?.message ? "true" : undefined}
 									className={textareaClass}
 									id={ids.description}
 									{...register(`experiences.${index}.description` as const)}
 								/>
 								{itemErrors?.description?.message ? (
-									<p className={errorClass}>{itemErrors.description.message}</p>
+									<p className={errorClass} id={`${ids.description}-error`}>
+										{itemErrors.description.message}
+									</p>
 								) : null}
 							</div>
 							<input

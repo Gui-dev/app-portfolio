@@ -25,11 +25,14 @@ describe("LoginForm", () => {
 		const user = userEvent.setup();
 		render(<LoginForm githubEnabled={false} />);
 
-		await user.type(screen.getByLabelText("E-mail"), "not-an-email");
+		const email = screen.getByLabelText("E-mail");
+		await user.type(email, "not-an-email");
 		await user.type(screen.getByLabelText("Senha"), "password123");
 		await user.click(screen.getByRole("button", { name: "Entrar" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Informe um e-mail válido.");
+		expect(email).toHaveAttribute("aria-invalid", "true");
+		expect(email).toHaveAccessibleDescription("Informe um e-mail válido.");
 		expect(signIn.email).not.toHaveBeenCalled();
 	});
 
@@ -38,9 +41,12 @@ describe("LoginForm", () => {
 		render(<LoginForm githubEnabled={false} />);
 
 		await user.type(screen.getByLabelText("E-mail"), "marina@example.com");
+		const password = screen.getByLabelText("Senha");
 		await user.click(screen.getByRole("button", { name: "Entrar" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Informe sua senha.");
+		expect(password).toHaveAttribute("aria-invalid", "true");
+		expect(password).toHaveAccessibleDescription("Informe sua senha.");
 		expect(signIn.email).not.toHaveBeenCalled();
 	});
 

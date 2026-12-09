@@ -70,6 +70,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 						Nova senha
 					</label>
 					<input
+						aria-describedby={errors.password ? "reset-password-error" : undefined}
 						aria-invalid={errors.password ? "true" : undefined}
 						className={inputClass}
 						id="reset-password"
@@ -77,7 +78,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 						{...register("password")}
 					/>
 					{errors.password ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="reset-password-error" role="alert">
 							{errors.password.message}
 						</p>
 					) : null}
@@ -87,6 +88,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 						Confirmar nova senha
 					</label>
 					<input
+						aria-describedby={errors.confirmPassword ? "reset-confirm-password-error" : undefined}
 						aria-invalid={errors.confirmPassword ? "true" : undefined}
 						className={inputClass}
 						id="reset-confirm-password"
@@ -94,7 +96,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 						{...register("confirmPassword")}
 					/>
 					{errors.confirmPassword ? (
-						<p className={errorClass} role="alert">
+						<p className={errorClass} id="reset-confirm-password-error" role="alert">
 							{errors.confirmPassword.message}
 						</p>
 					) : null}

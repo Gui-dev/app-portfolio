@@ -52,6 +52,7 @@ export function PasswordForm() {
 			<div>
 				<Label htmlFor="current-password">Senha atual</Label>
 				<Input
+					aria-describedby={errors.currentPassword ? "current-password-error" : undefined}
 					aria-invalid={errors.currentPassword ? "true" : undefined}
 					autoComplete="current-password"
 					className="mt-1.5"
@@ -60,7 +61,7 @@ export function PasswordForm() {
 					{...register("currentPassword")}
 				/>
 				{errors.currentPassword ? (
-					<p className={errorClass} role="alert">
+					<p className={errorClass} id="current-password-error" role="alert">
 						{errors.currentPassword.message}
 					</p>
 				) : null}
@@ -68,6 +69,7 @@ export function PasswordForm() {
 			<div>
 				<Label htmlFor="new-password">Nova senha</Label>
 				<Input
+					aria-describedby={errors.newPassword ? "new-password-error" : undefined}
 					aria-invalid={errors.newPassword ? "true" : undefined}
 					autoComplete="new-password"
 					className="mt-1.5"
@@ -76,7 +78,7 @@ export function PasswordForm() {
 					{...register("newPassword")}
 				/>
 				{errors.newPassword ? (
-					<p className={errorClass} role="alert">
+					<p className={errorClass} id="new-password-error" role="alert">
 						{errors.newPassword.message}
 					</p>
 				) : null}
@@ -84,6 +86,7 @@ export function PasswordForm() {
 			<div>
 				<Label htmlFor="confirm-new-password">Confirmar nova senha</Label>
 				<Input
+					aria-describedby={errors.confirmPassword ? "confirm-new-password-error" : undefined}
 					aria-invalid={errors.confirmPassword ? "true" : undefined}
 					autoComplete="new-password"
 					className="mt-1.5"
@@ -92,7 +95,7 @@ export function PasswordForm() {
 					{...register("confirmPassword")}
 				/>
 				{errors.confirmPassword ? (
-					<p className={errorClass} role="alert">
+					<p className={errorClass} id="confirm-new-password-error" role="alert">
 						{errors.confirmPassword.message}
 					</p>
 				) : null}

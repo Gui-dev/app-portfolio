@@ -46,10 +46,13 @@ describe("ResetPasswordForm", () => {
 		render(<ResetPasswordForm token="token-123" />);
 
 		await user.type(screen.getByLabelText("Nova senha"), "newpassword123");
-		await user.type(screen.getByLabelText("Confirmar nova senha"), "different123");
+		const confirmPassword = screen.getByLabelText("Confirmar nova senha");
+		await user.type(confirmPassword, "different123");
 		await user.click(screen.getByRole("button", { name: "Salvar nova senha" }));
 
 		expect(await screen.findByText("As senhas não coincidem.")).toBeInTheDocument();
+		expect(confirmPassword).toHaveAttribute("aria-invalid", "true");
+		expect(confirmPassword).toHaveAccessibleDescription("As senhas não coincidem.");
 		expect(resetPassword).not.toHaveBeenCalled();
 	});
 

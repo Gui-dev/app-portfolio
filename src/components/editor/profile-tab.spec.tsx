@@ -97,6 +97,9 @@ describe("ProfileTab", () => {
 		);
 
 		expect(screen.getByText("Este slug já está em uso.")).toBeInTheDocument();
+		const slug = screen.getByLabelText("Slug Público (/seunome)");
+		expect(slug).toHaveAttribute("aria-invalid", "true");
+		expect(slug).toHaveAccessibleDescription("Este slug já está em uso.");
 	});
 
 	it("should surface server field errors for every profile field", () => {
@@ -158,5 +161,7 @@ describe("ProfileTab", () => {
 		await user.tab();
 
 		expect(await screen.findByText("Informe um e-mail válido.")).toBeInTheDocument();
+		expect(email).toHaveAttribute("aria-invalid", "true");
+		expect(email).toHaveAccessibleDescription("Informe um e-mail válido.");
 	});
 });
