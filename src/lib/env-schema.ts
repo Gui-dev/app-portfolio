@@ -13,9 +13,13 @@ function emptyToUndefined(value: unknown): unknown {
  * Server-only by discipline: never import this module from a client
  * component.
  */
+const postgresUrl = z.url({
+	protocol: /^postgres(ql)?$/,
+});
+
 export const envSchema = z.object({
-	DATABASE_URL: z.url(),
-	DATABASE_TEST_URL: z.url(),
+	DATABASE_URL: postgresUrl,
+	DATABASE_TEST_URL: postgresUrl,
 	BETTER_AUTH_SECRET: z.string().min(32),
 	BETTER_AUTH_URL: z.url(),
 	GITHUB_CLIENT_ID: z.string().min(1).optional(),

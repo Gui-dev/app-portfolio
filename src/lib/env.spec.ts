@@ -20,6 +20,29 @@ describe("envSchema", () => {
 		);
 	});
 
+	it.each(["mysql", "https"])("should reject a non-postgres DATABASE_URL (%s)", (scheme) => {
+		expect(() =>
+			parseEnv({ ...validEnv, DATABASE_URL: `${scheme}://user:pass@localhost:5432/foliocraft` }),
+		).toThrow(expect.objectContaining({ name: "ZodError" }));
+	});
+
+	it("should reject a non-postgres DATABASE_TEST_URL", () => {
+		expect(() =>
+			parseEnv({ ...validEnv, DATABASE_TEST_URL: "mysql://user:pass@localhost:3306/foliocraft" }),
+		).toThrow(expect.objectContaining({ name: "ZodError" }));
+	});
+
+	it("should accept the postgres:// alias for both database URLs", () => {
+		const parsed = parseEnv({
+			...validEnv,
+			DATABASE_URL: "postgres://user:pass@localhost:5432/foliocraft",
+			DATABASE_TEST_URL: "postgres://user:pass@localhost:5432/foliocraft_test",
+		});
+
+		expect(parsed.DATABASE_URL).toContain("postgres://");
+		expect(parsed.DATABASE_TEST_URL).toContain("postgres://");
+	});
+
 	it("should default SMTP_PORT to 1025", () => {
 		const parsed = parseEnv(validEnv);
 
