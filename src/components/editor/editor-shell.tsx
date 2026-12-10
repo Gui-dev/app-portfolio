@@ -111,6 +111,8 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 				}
 				return;
 			}
+			// The flushed autosave already persisted and validated the latest draft.
+			prePublishSaveSatisfiedRef.current = true;
 		}
 
 		if (!prePublishSaveSatisfiedRef.current) {

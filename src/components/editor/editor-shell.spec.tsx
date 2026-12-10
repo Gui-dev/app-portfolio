@@ -462,6 +462,8 @@ describe("EditorShell", () => {
 
 		resolveSave?.({ ok: true, profile: makeProfile({ revision: 1 }) });
 		await waitFor(() => expect(publishProfileMock).toHaveBeenCalledTimes(1));
+		// The flushed autosave already persisted the draft; publish must not save it again.
+		expect(saveProfileDraftMock).toHaveBeenCalledTimes(1);
 	});
 
 	it("should report an autosave error and disable the PDF export", async () => {
