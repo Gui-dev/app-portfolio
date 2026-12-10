@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { experiences, profiles, projects, skills, slugHistory, user } from "@/lib/db/schema";
 import { resetDatabase } from "@/lib/db/test-helpers";
@@ -10,6 +10,21 @@ import {
 	saveProfileAggregate,
 	unpublishProfileById,
 } from "./profile-repository";
+
+// Keep the real availability query by default; individual race tests open the
+// TOCTOU window by queueing forced answers.
+const availability = vi.hoisted(() => ({ queue: [] as boolean[] }));
+
+vi.mock("@/lib/db/queries", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@/lib/db/queries")>();
+	return {
+		...actual,
+		isSlugAvailable: vi.fn(async (slug: string, opts?: { forProfileId?: string }) => {
+			const forced = availability.queue.shift();
+			return forced ?? actual.isSlugAvailable(slug, opts);
+		}),
+	};
+});
 
 async function seedUser(overrides: Partial<typeof user.$inferInsert> = {}) {
 	const id = overrides.id ?? crypto.randomUUID();
@@ -47,6 +62,7 @@ function makeDraft(overrides: Partial<ProfileDraft> = {}): ProfileDraft {
 describe("profile repository", () => {
 	beforeEach(async () => {
 		await resetDatabase();
+		availability.queue.length = 0;
 	});
 
 	it("should create exactly one profile with empty relations and be idempotent", async () => {
@@ -378,6 +394,95 @@ describe("profile repository", () => {
 		expect(result).toEqual({ ok: false, reason: "slug-taken" });
 		const rows = await db.select().from(profiles).where(eq(profiles.userId, other.id));
 		expect(rows).toHaveLength(0);
+	});
+
+	it("should return slug-taken when the availability check raced with another profile", async () => {
+		const owner = await seedUser({ id: "race-owner", email: "race-owner@example.com" });
+		await db.insert(profiles).values({
+			userId: owner.id,
+			slug: "race-slug",
+			fullName: "Owner",
+			contactEmail: owner.email,
+		});
+		const other = await seedUser({ id: "race-other", email: "race-other@example.com" });
+		const created = await saveProfileAggregate({
+			userId: other.id,
+			email: other.email,
+			name: other.name,
+			normalizedSlug: "race-other-slug",
+			draft: makeDraft({ slug: "race-other-slug" }),
+		});
+		expect(created.ok).toBe(true);
+
+		// Simulate the TOCTOU window: the pre-check says the slug is free, so only
+		// the unique constraint can reject the write.
+		availability.queue.push(true);
+
+		const result = await saveProfileAggregate({
+			userId: other.id,
+			email: other.email,
+			name: other.name,
+			normalizedSlug: "race-slug",
+			draft: makeDraft({ slug: "race-slug" }),
+		});
+
+		expect(result).toEqual({ ok: false, reason: "slug-taken" });
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.userId, other.id) });
+		expect(row?.slug).toBe("race-other-slug");
+	});
+
+	it("should retry profile creation when the availability check raced", async () => {
+		const owner = await seedUser({
+			id: "race-create-owner",
+			email: "race-create-owner@example.com",
+		});
+		await db.insert(profiles).values({
+			userId: owner.id,
+			slug: "race-create",
+			fullName: "Owner",
+			contactEmail: owner.email,
+		});
+		const other = await seedUser({ id: "race-create-other", email: "race-create@example.com" });
+
+		// First attempt reports "race-create" free (insert then hits the unique
+		// constraint); the retry sees it taken and allocates the "-2" suffix.
+		availability.queue.push(true, false, true);
+
+		const profile = await ensureProfileAggregate({
+			userId: other.id,
+			email: other.email,
+			name: other.name,
+		});
+
+		expect(profile.slug).toBe("race-create-2");
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.userId, other.id) });
+		expect(row?.slug).toBe("race-create-2");
+	});
+
+	it("should return slug-taken when publishing to a slug owned by another profile", async () => {
+		const owner = await seedUser({ id: "publish-owner", email: "publish-owner@example.com" });
+		await db.insert(profiles).values({
+			userId: owner.id,
+			slug: "publish-taken",
+			fullName: "Owner",
+			contactEmail: owner.email,
+		});
+		const other = await seedUser({ id: "publish-other", email: "publish-other@example.com" });
+		const created = await saveProfileAggregate({
+			userId: other.id,
+			email: other.email,
+			name: other.name,
+			normalizedSlug: "publish-other",
+			draft: makeDraft({ slug: "publish-other" }),
+		});
+		expect(created.ok).toBe(true);
+		if (!created.ok) return;
+
+		const result = await publishProfileById(created.profileId, "publish-taken");
+
+		expect(result).toEqual({ ok: false, reason: "slug-taken" });
+		const row = await db.query.profiles.findFirst({ where: eq(profiles.id, created.profileId) });
+		expect(row?.isPublished).toBe(false);
 	});
 
 	describe("optimistic concurrency", () => {

@@ -13,9 +13,15 @@ import { normalizeSlug, validateSlug } from "@/lib/slug";
 import type { ProfileDraft } from "@/lib/validation/profile";
 
 function isUniqueViolation(error: unknown): boolean {
-	if (!error || typeof error !== "object") return false;
-	const code = (error as { code?: unknown }).code;
-	return code === "23505";
+	// Drizzle wraps driver errors in DrizzleQueryError and keeps the SQLSTATE on
+	// `cause`, so walk the chain instead of reading only the top-level code.
+	let current: unknown = error;
+	for (let depth = 0; depth < 5; depth += 1) {
+		if (!current || typeof current !== "object") return false;
+		if ((current as { code?: unknown }).code === "23505") return true;
+		current = (current as { cause?: unknown }).cause;
+	}
+	return false;
 }
 
 async function nextAvailableSlug(base: string, forProfileId?: string): Promise<string | null> {
