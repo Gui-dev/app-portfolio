@@ -444,9 +444,9 @@ describe("profile repository", () => {
 		});
 		const other = await seedUser({ id: "race-create-other", email: "race-create@example.com" });
 
-		// First attempt reports "race-create" free (insert then hits the unique
-		// constraint); the retry sees it taken and allocates the "-2" suffix.
-		availability.queue.push(true, false, true);
+		// Force only the first probe: the insert then hits the unique constraint,
+		// and the retry queries the real state to allocate the "-2" suffix.
+		availability.queue.push(true);
 
 		const profile = await ensureProfileAggregate({
 			userId: other.id,
@@ -455,8 +455,9 @@ describe("profile repository", () => {
 		});
 
 		expect(profile.slug).toBe("race-create-2");
-		const row = await db.query.profiles.findFirst({ where: eq(profiles.userId, other.id) });
-		expect(row?.slug).toBe("race-create-2");
+		const rows = await db.select().from(profiles).where(eq(profiles.userId, other.id));
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.slug).toBe("race-create-2");
 	});
 
 	it("should return slug-taken when publishing to a slug owned by another profile", async () => {
