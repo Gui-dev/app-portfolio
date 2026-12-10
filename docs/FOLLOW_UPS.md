@@ -7,9 +7,11 @@ closed. They are not part of the 15-task plan, do not block the green gate, and 
 The full history is in `.superpowers/sdd/2026-11-17-foliocraft-implementation/progress.md`; this
 file is the readable index.
 
-> **Status update (2026-11-29):** these items are now absorbed into the planned hardening tasks
-> in [`TASKS.md`](./TASKS.md): PDF → Task 26, SEO/OG → Task 32, accessibility → Task 35,
-> UX/tests → Task 36, hygiene → Task 37. This file remains as rationale until those tasks close.
+> **Status update (2026-12-09):** these items were absorbed into the planned hardening tasks in
+> [`TASKS.md`](./TASKS.md): PDF → Task 26, SEO/OG → Task 32, accessibility → Task 35, UX/tests →
+> Task 36, hygiene → Task 37. Tasks 36 and 37 are closed, so their items moved to the resolved
+> section below; tasks 26, 32 and 35 are also closed but their rows are kept here until their own
+> bookkeeping pass.
 
 ## Priority 1 — production robustness
 
@@ -22,23 +24,18 @@ file is the readable index.
 
 ## Priority 2 — accessibility and UX
 
-| Item                                                      | Current evidence                                                                                                                             | Source         | Why deferred                                          |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
-| Restore a `main` landmark in the editor                   | `src/components/editor/editor-shell.tsx` has no `<main>`; the tabs root replaced it                                                          | UI-3 review    | Plan-mandated structure; fix with `Tabs.Root asChild` |
-| Give the nav and the tablist distinct accessible names    | `src/components/editor/tab-nav.tsx:26` and `:28` both use `Seções do editor`                                                                 | UI-2 review    | Cosmetic screen-reader distinction                    |
-| Add `aria-describedby` for field errors                   | Auth and settings forms set `aria-invalid` but no field references its error text                                                            | Task 13 review | Matches the existing form pattern                     |
-| Keep the delete dialog usable when `deleteAccount` throws | `src/components/settings/delete-account-dialog.tsx:58` awaits the action outside `try/finally`, so a thrown error can leave `isPending` true | Task 13 review | Best-effort path already handled; rare DB failures    |
-| Rename or rework `Atualizar publicação`                   | `src/components/editor/editor-action-bar.tsx:72` uses the label for the unpublish action too                                                 | Task 10 review | Existing e2e relies on the label; UX wording debt     |
+| Item                                                   | Current evidence                                                                    | Source         | Why deferred                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
+| Restore a `main` landmark in the editor                | `src/components/editor/editor-shell.tsx` has no `<main>`; the tabs root replaced it | UI-3 review    | Plan-mandated structure; fix with `Tabs.Root asChild` |
+| Give the nav and the tablist distinct accessible names | `src/components/editor/tab-nav.tsx:26` and `:28` both use `Seções do editor`        | UI-2 review    | Cosmetic screen-reader distinction                    |
+| Add `aria-describedby` for field errors                | Auth and settings forms set `aria-invalid` but no field references its error text   | Task 13 review | Matches the existing form pattern                     |
 
 ## Priority 3 — hygiene and test fidelity
 
 | Item                                                          | Current evidence                                                                                                           | Source                    | Why deferred                                 |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------- |
 | Suppress or migrate the Vite `configLoader: 'native'` warning | Emitted on every `pnpm test` run                                                                                           | UI-1 / UI-3 review        | Pre-existing toolchain warning               |
-| Catch clipboard write rejection                               | `src/components/editor/editor-header.tsx:15` uses optional chaining but no `.catch()`                                      | UI-1 review               | Optional action                              |
 | Keep the editor footer test off implicit landmarks            | `src/components/editor/editor-shell.spec.tsx:57` queries `contentinfo`                                                     | UI-4 review               | Still passes; brittle if markup changes      |
-| Restrict URL env vars to `postgres` schemes                   | `src/lib/env-schema.ts:13-14` accepts any URL via `z.url()`                                                                | Task 1 minor M4           | Low risk                                     |
-| Align `@types/node` with the Node 24 runtime                  | `package.json:66` pins `^26.6.6`                                                                                           | Task 1 minor M5           | No observed type failure                     |
 | Assert PNG dimensions in the OG e2e                           | `tests/e2e/seo.spec.ts:59` checks content type only                                                                        | Task 11 review            | Dimensions verified manually                 |
 | Strengthen PDF reuse/page-count coverage                      | Task 15 added a unit test for a single launch and a draft-print e2e; an old-slug print case and geometry assertions remain | Task 12 / Task 15 reviews | Smoke coverage accepted                      |
 | Record the accepted slug TOCTOU risk                          | Slug conflicts are caught by the DB unique constraint and returned as a field error                                        | Task 7 rereview-2         | Accepted race; no duplicate can be committed |
@@ -57,7 +54,12 @@ Already fixed in later commits: Task 1 env eager validation, Task 4 escaped emai
 Zod messages and test-DB guard, Task 6 Figma alignment and dead selectors, Task 9 labelled
 footers, Task 12 shutdown race, Task 14 CI helpers and seed slug guards.
 
+Closed by Task 36: the delete dialog wraps `deleteAccount` in `try/finally` (a thrown action can
+no longer leave `isPending` true), the published action reads `Despublicar`, and clipboard write
+rejections are caught. Closed by Task 37: `DATABASE_URL`/`DATABASE_TEST_URL` accept only
+`postgres://` and `postgresql://`, and `@types/node` tracks Node 24.
+
 ## Last verified
 
-`HEAD 9e041e0`, all 15 board rows `Sim / [x]`, gate green: lint 177 files, typecheck clean,
-Vitest 41 files / 216 tests, build 14/14, Playwright 44/44.
+`HEAD 91d0930`, board rows 1–37 `Sim / [x]` (row 38 open), gate green: lint 226 files, typecheck
+clean, Vitest 66 files / 500 tests, build 14/14, Playwright editor + settings 11/11.
