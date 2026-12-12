@@ -3,6 +3,7 @@
 import { Copy, Layers, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 const focusRing =
 	"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
@@ -66,6 +67,10 @@ export function EditorHeader({
 					<Settings aria-hidden="true" className="size-4" />
 					Configurações
 				</Link>
+				<LogoutButton
+					className={`grid size-9 shrink-0 place-items-center rounded-xl border border-border text-fg/80 transition-colors hover:text-fg ${focusRing}`}
+					iconOnly
+				/>
 				<button
 					aria-label="Alternar tema do editor"
 					aria-pressed={isLight}

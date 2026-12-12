@@ -3,6 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorHeader } from "./editor-header";
 
+const { replace, refresh } = vi.hoisted(() => ({
+	replace: vi.fn(),
+	refresh: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
+
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
 
 afterEach(() => {
@@ -68,6 +75,12 @@ describe("EditorHeader", () => {
 
 		const settingsLink = screen.getByRole("link", { name: "Configurações" });
 		expect(settingsLink).toHaveAttribute("href", "/dashboard/settings");
+	});
+
+	it("should offer a logout action", () => {
+		renderHeader();
+
+		expect(screen.getByRole("button", { name: "Sair da conta" })).toBeInTheDocument();
 	});
 
 	it("should reflect the controlled theme and request a toggle", async () => {

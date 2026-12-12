@@ -10,6 +10,10 @@ vi.mock("@/lib/auth-session", () => ({
 	})),
 }));
 
+vi.mock("next/navigation", () => ({
+	useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
+
 vi.mock("./actions", () => ({
 	ensureProfileForUser: vi.fn(async () => ({
 		id: "profile-1",

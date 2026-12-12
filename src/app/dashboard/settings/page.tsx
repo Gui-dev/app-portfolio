@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { ConnectedAccounts } from "@/components/settings/connected-accounts";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 import { PasswordForm } from "@/components/settings/password-form";
@@ -70,6 +71,14 @@ export default async function SettingsPage() {
 						</p>
 						<div className="mt-4">
 							<ConnectedAccounts githubEnabled={githubEnabled} />
+						</div>
+					</section>
+
+					<section className={cardClass}>
+						<h2 className={cardHeadingClass}>Sessão</h2>
+						<p className={cardDescriptionClass}>Encerre a sessão neste dispositivo.</p>
+						<div className="mt-4">
+							<LogoutButton />
 						</div>
 					</section>
 

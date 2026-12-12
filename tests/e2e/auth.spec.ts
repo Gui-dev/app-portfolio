@@ -51,6 +51,26 @@ test("should sign up, verify by email and reach the dashboard", async ({ page })
 	await expect(page.getByRole("tab", { name: "Perfil" })).toBeVisible();
 });
 
+test("should sign out and require login again", async ({ page }) => {
+	const email = uniqueEmail("logout");
+	createdEmails.push(email);
+	const password = "password123";
+
+	await signUpAndVerify(page, email, password);
+
+	await page.goto("/login");
+	await page.getByLabel("E-mail").fill(email);
+	await page.getByLabel("Senha").fill(password);
+	await page.getByRole("button", { name: "Entrar" }).click();
+	await expect(page).toHaveURL(/\/dashboard/);
+
+	await page.getByRole("button", { name: "Sair da conta" }).click();
+	await expect(page).toHaveURL(/\/login/);
+
+	await page.goto("/dashboard");
+	await expect(page).toHaveURL(/\/login/);
+});
+
 test("should reject a wrong password", async ({ page }) => {
 	const email = uniqueEmail("wrong-password");
 	createdEmails.push(email);
