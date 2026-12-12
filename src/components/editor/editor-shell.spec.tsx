@@ -14,6 +14,10 @@ vi.mock("@/app/dashboard/actions", () => ({
 	unpublishProfile: vi.fn(async () => ({ ok: true, profile: makeProfile() })),
 }));
 
+vi.mock("next/navigation", () => ({
+	useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
+
 const saveProfileDraftMock = vi.mocked(saveProfileDraft);
 const publishProfileMock = vi.mocked(publishProfile);
 const unpublishProfileMock = vi.mocked(unpublishProfile);
@@ -222,6 +226,20 @@ describe("EditorShell", () => {
 
 		const preview = screen.getByRole("heading", { name: "Maria" }).closest("article");
 		expect(preview).toHaveAttribute("data-template", "developer");
+	});
+
+	it("should keep the profile values typed before switching tabs", async () => {
+		const user = userEvent.setup();
+		render(<EditorShell profile={makeProfile()} />);
+
+		const headline = screen.getByLabelText("Cargo / Headline");
+		await user.clear(headline);
+		await user.type(headline, "Engenheira de Plataforma");
+
+		await user.click(screen.getByRole("tab", { name: "Aparência" }));
+		await user.click(screen.getByRole("tab", { name: "Perfil" }));
+
+		expect(screen.getByLabelText("Cargo / Headline")).toHaveValue("Engenheira de Plataforma");
 	});
 
 	it("should not change the preview when the editor theme is toggled", async () => {

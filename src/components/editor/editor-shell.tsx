@@ -38,7 +38,6 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 	const [mobileView, setMobileView] = useState<MobileView>("edit");
 	const [uiTheme, setUiTheme] = useState<UiTheme>("dark");
 	const [formVersion, setFormVersion] = useState(0);
-	const [initialDraft, setInitialDraft] = useState<ProfileDraft>(() => profileToDraft(profile));
 	const [draft, setDraft] = useState<ProfileDraft>(() => profileToDraft(profile));
 	const [serverFieldErrors, setServerFieldErrors] = useState<
 		Partial<Record<keyof ProfileDraft, string>>
@@ -125,7 +124,6 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 			lastSaveOkRef.current = true;
 			setServerFieldErrors({});
 			setIsPublished(nextProfile.isPublished);
-			setInitialDraft(nextDraft);
 			setDraft(nextDraft);
 			resetBaseline(nextDraft);
 			setFormVersion((v) => v + 1);
@@ -197,7 +195,6 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 		pendingPublishIntentRef.current = false;
 		setServerFieldErrors({});
 		setIsPublished(conflict.isPublished);
-		setInitialDraft(serverDraft);
 		setDraft(serverDraft);
 		resetBaseline(serverDraft);
 		setFormVersion((v) => v + 1);
@@ -282,13 +279,13 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 	const profileTab = useMemo(
 		() => (
 			<ProfileTab
-				defaultValues={initialDraft}
+				defaultValues={draft}
 				key={`profile-${formVersion}`}
 				onValuesChange={onProfileValuesChange}
 				serverFieldErrors={serverFieldErrors}
 			/>
 		),
-		[formVersion, initialDraft, onProfileValuesChange, serverFieldErrors],
+		[formVersion, draft, onProfileValuesChange, serverFieldErrors],
 	);
 
 	return (
@@ -344,21 +341,21 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 									profileTab
 								) : tab.id === "experience" ? (
 									<ExperienceTab
-										defaultValues={initialDraft.experiences}
+										defaultValues={draft.experiences}
 										key={`experience-${formVersion}`}
 										onValuesChange={onExperiencesChange}
 										serverFieldErrors={serverFieldErrors}
 									/>
 								) : tab.id === "projects" ? (
 									<ProjectsTab
-										defaultValues={initialDraft.projects}
+										defaultValues={draft.projects}
 										key={`projects-${formVersion}`}
 										onValuesChange={onProjectsChange}
 										serverFieldErrors={serverFieldErrors}
 									/>
 								) : tab.id === "skills" ? (
 									<SkillsTab
-										defaultValues={initialDraft.skills}
+										defaultValues={draft.skills}
 										key={`skills-${formVersion}`}
 										onValuesChange={onSkillsChange}
 									/>

@@ -300,6 +300,21 @@ test("should fill the viewport and switch the editor ui theme", async ({ page })
 	await expect(page.locator("[data-template]")).toHaveAttribute("data-mode", "dark");
 });
 
+test("should keep typed values when switching editor tabs", async ({ page }) => {
+	const email = uniqueEmail("editor-tabs");
+	createdEmails.push(email);
+	const password = "password123";
+
+	await signUpAndVerify(page, email, password);
+	await login(page, email, password);
+
+	await page.getByLabel("Cargo / Headline").fill("Engenheira de Plataforma");
+	await page.getByRole("tab", { name: "Aparência" }).click();
+	await page.getByRole("tab", { name: "Perfil" }).click();
+
+	await expect(page.getByLabel("Cargo / Headline")).toHaveValue("Engenheira de Plataforma");
+});
+
 test("should redirect to login when unauthenticated", async ({ page }) => {
 	await page.goto("/dashboard");
 	await expect(page).toHaveURL(/\/login/);
