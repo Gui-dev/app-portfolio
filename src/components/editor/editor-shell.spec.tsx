@@ -19,6 +19,7 @@ const publishProfileMock = vi.mocked(publishProfile);
 const unpublishProfileMock = vi.mocked(unpublishProfile);
 
 beforeEach(() => {
+	window.localStorage.clear();
 	saveProfileDraftMock.mockReset();
 	saveProfileDraftMock.mockImplementation(async () => ({ ok: true, profile: makeProfile() }));
 	publishProfileMock.mockReset();
@@ -231,6 +232,38 @@ describe("EditorShell", () => {
 		await user.click(screen.getByRole("button", { name: "Alternar tema do editor" }));
 
 		expect(preview).toHaveAttribute("data-mode", "dark");
+	});
+
+	it("should theme the editor ui without changing the preview", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<EditorShell profile={makeProfile()} />);
+		const shell = container.firstElementChild;
+
+		expect(shell).toHaveAttribute("data-ui-theme", "dark");
+
+		await user.click(screen.getByRole("button", { name: "Alternar tema do editor" }));
+
+		expect(shell).toHaveAttribute("data-ui-theme", "light");
+		expect(container.querySelector("[data-template]")).toHaveAttribute("data-mode", "dark");
+
+		await user.click(screen.getByRole("button", { name: "Alternar tema do editor" }));
+
+		expect(shell).toHaveAttribute("data-ui-theme", "dark");
+	});
+
+	it("should persist and restore the editor ui theme", async () => {
+		const user = userEvent.setup();
+		const first = render(<EditorShell profile={makeProfile()} />);
+
+		await user.click(screen.getByRole("button", { name: "Alternar tema do editor" }));
+		expect(window.localStorage.getItem("foliocraft:ui-theme")).toBe("light");
+
+		first.unmount();
+		const second = render(<EditorShell profile={makeProfile()} />);
+
+		await waitFor(() =>
+			expect(second.container.firstElementChild).toHaveAttribute("data-ui-theme", "light"),
+		);
 	});
 
 	it("should send the current revision with the autosaved draft", async () => {

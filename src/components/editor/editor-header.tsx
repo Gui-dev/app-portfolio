@@ -2,13 +2,20 @@
 
 import { Copy, Layers, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
-import { type ReactElement, useState } from "react";
+import type { ReactElement } from "react";
 
 const focusRing =
 	"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
-export function EditorHeader({ publicSlug }: { publicSlug: string | null }): ReactElement {
-	const [isLight, setIsLight] = useState(false);
+export function EditorHeader({
+	publicSlug,
+	isLight,
+	onToggleTheme,
+}: {
+	publicSlug: string | null;
+	isLight: boolean;
+	onToggleTheme: () => void;
+}): ReactElement {
 	const slug = publicSlug?.trim() || "seu-slug";
 
 	async function copyPublicUrl() {
@@ -20,8 +27,8 @@ export function EditorHeader({ publicSlug }: { publicSlug: string | null }): Rea
 	}
 
 	return (
-		<header className="flex w-full items-center justify-between border-b border-border/80 bg-bg/80 px-6 py-4 backdrop-blur-[8px]">
-			<div className="flex items-center gap-3">
+		<header className="flex w-full min-w-0 items-center justify-between gap-4 border-b border-border/80 bg-bg/80 px-6 py-4 backdrop-blur-[8px]">
+			<div className="flex shrink-0 items-center gap-3">
 				<span
 					aria-hidden="true"
 					className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-violet text-fg"
@@ -29,28 +36,23 @@ export function EditorHeader({ publicSlug }: { publicSlug: string | null }): Rea
 					<Layers aria-hidden="true" className="size-[18px]" />
 				</span>
 				<div className="flex flex-col">
-					<div className="flex items-center gap-2">
-						<span className="font-display text-[18px] font-bold leading-7 tracking-[-0.45px] text-fg">
-							FolioCraft
-						</span>
-						<span className="rounded-full border border-accent/20 bg-accent/10 px-2 py-0.5 font-mono text-[10px] font-normal uppercase leading-[15px] tracking-[0.5px] text-accent-soft">
-							SSR + SEO
-						</span>
-					</div>
+					<span className="font-display text-[18px] font-bold leading-7 tracking-[-0.45px] text-fg">
+						FolioCraft
+					</span>
 					<span className="text-xs leading-4 text-muted">Gerador de Portfólio & Currículo</span>
 				</div>
 			</div>
 
-			<div className="flex items-center gap-3">
-				<div className="inline-flex items-center gap-2 rounded-xl border border-border bg-bg px-3 py-1.5">
+			<div className="flex min-w-0 items-center gap-3">
+				<div className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-border bg-bg px-3 py-1.5">
 					<span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success" />
-					<span className="whitespace-nowrap font-mono text-xs leading-4">
+					<span className="min-w-0 truncate font-mono text-xs leading-4">
 						<span className="text-fg/80">foliocraft.app/</span>
 						<span className="font-bold text-accent-soft">{slug}</span>
 					</span>
 					<button
 						aria-label="Copiar link do portfólio"
-						className={`ml-1 rounded-md text-muted transition-colors hover:text-fg ${focusRing}`}
+						className={`ml-1 shrink-0 rounded-md text-muted transition-colors hover:text-fg ${focusRing}`}
 						onClick={copyPublicUrl}
 						type="button"
 					>
@@ -58,7 +60,7 @@ export function EditorHeader({ publicSlug }: { publicSlug: string | null }): Rea
 					</button>
 				</div>
 				<Link
-					className={`inline-flex items-center gap-2 rounded-xl border border-border px-3 py-1.5 text-sm text-fg/80 transition-colors hover:text-fg ${focusRing}`}
+					className={`inline-flex shrink-0 items-center gap-2 rounded-xl border border-border px-3 py-1.5 text-sm text-fg/80 transition-colors hover:text-fg ${focusRing}`}
 					href="/dashboard/settings"
 				>
 					<Settings aria-hidden="true" className="size-4" />
@@ -68,7 +70,7 @@ export function EditorHeader({ publicSlug }: { publicSlug: string | null }): Rea
 					aria-label="Alternar tema do editor"
 					aria-pressed={isLight}
 					className={`grid size-9 shrink-0 place-items-center rounded-xl border border-border text-fg/80 transition-colors hover:text-fg ${focusRing}`}
-					onClick={() => setIsLight((current) => !current)}
+					onClick={onToggleTheme}
 					type="button"
 				>
 					{isLight ? (

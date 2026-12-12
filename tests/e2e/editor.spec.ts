@@ -268,6 +268,38 @@ test("should overwrite the server version with the local draft after a conflict"
 	await second.close();
 });
 
+test("should fill the viewport and switch the editor ui theme", async ({ page }) => {
+	const email = uniqueEmail("editor-theme");
+	createdEmails.push(email);
+	const password = "password123";
+
+	await signUpAndVerify(page, email, password);
+	await login(page, email, password);
+
+	const shell = page.locator("[data-ui-theme]");
+	await expect(shell).toHaveAttribute("data-ui-theme", "dark");
+
+	const layout = await page.evaluate(() => {
+		const main = document.querySelector('[aria-label="Área do editor"]')?.getBoundingClientRect();
+		const preview = document
+			.querySelector('[aria-label="Prévia do portfólio"]')
+			?.getBoundingClientRect();
+		return {
+			viewport: window.innerWidth,
+			mainWidth: main?.width ?? 0,
+			columnsWidth: (main?.width ?? 0) + (preview?.width ?? 0),
+		};
+	});
+
+	expect(Math.abs(layout.columnsWidth - layout.viewport)).toBeLessThanOrEqual(2);
+	expect(layout.mainWidth).toBeGreaterThan(layout.viewport * 0.5);
+
+	await page.getByRole("button", { name: "Alternar tema do editor" }).click();
+	await expect(shell).toHaveAttribute("data-ui-theme", "light");
+	await expect(shell).toHaveCSS("background-color", "rgb(248, 250, 252)");
+	await expect(page.locator("[data-template]")).toHaveAttribute("data-mode", "dark");
+});
+
 test("should redirect to login when unauthenticated", async ({ page }) => {
 	await page.goto("/dashboard");
 	await expect(page).toHaveURL(/\/login/);

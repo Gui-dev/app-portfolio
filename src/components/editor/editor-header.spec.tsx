@@ -13,17 +13,23 @@ afterEach(() => {
 	}
 });
 
+function renderHeader(props: Partial<{ isLight: boolean; onToggleTheme: () => void }> = {}) {
+	return render(
+		<EditorHeader isLight={false} onToggleTheme={() => {}} publicSlug="marina-souza" {...props} />,
+	);
+}
+
 describe("EditorHeader", () => {
-	it("should render the brand, subtitle and the SSR + SEO pill", () => {
-		render(<EditorHeader publicSlug="marina-souza" />);
+	it("should render the brand and subtitle without the SSR + SEO pill", () => {
+		renderHeader();
 
 		expect(screen.getByText("FolioCraft")).toBeInTheDocument();
 		expect(screen.getByText("Gerador de Portfólio & Currículo")).toBeInTheDocument();
-		expect(screen.getByText("SSR + SEO")).toBeInTheDocument();
+		expect(screen.queryByText("SSR + SEO")).not.toBeInTheDocument();
 	});
 
 	it("should render the public URL for the given slug", () => {
-		const { container } = render(<EditorHeader publicSlug="marina-souza" />);
+		const { container } = renderHeader();
 
 		expect(container).toHaveTextContent("foliocraft.app/marina-souza");
 	});
@@ -36,7 +42,7 @@ describe("EditorHeader", () => {
 			value: { writeText },
 		});
 
-		render(<EditorHeader publicSlug="marina-souza" />);
+		renderHeader();
 		await user.click(screen.getByRole("button", { name: "Copiar link do portfólio" }));
 
 		expect(writeText).toHaveBeenCalledWith("https://foliocraft.app/marina-souza");
@@ -50,7 +56,7 @@ describe("EditorHeader", () => {
 			value: { writeText },
 		});
 
-		render(<EditorHeader publicSlug="marina-souza" />);
+		renderHeader();
 		await user.click(screen.getByRole("button", { name: "Copiar link do portfólio" }));
 
 		expect(writeText).toHaveBeenCalledWith("https://foliocraft.app/marina-souza");
@@ -58,21 +64,24 @@ describe("EditorHeader", () => {
 	});
 
 	it("should link to the account settings page", () => {
-		render(<EditorHeader publicSlug="marina-souza" />);
+		renderHeader();
 
 		const settingsLink = screen.getByRole("link", { name: "Configurações" });
 		expect(settingsLink).toHaveAttribute("href", "/dashboard/settings");
 	});
 
-	it("should toggle aria-pressed when the theme button is clicked", async () => {
+	it("should reflect the controlled theme and request a toggle", async () => {
 		const user = userEvent.setup();
-		render(<EditorHeader publicSlug="marina-souza" />);
+		const onToggleTheme = vi.fn();
+		const { rerender } = renderHeader({ isLight: false, onToggleTheme });
 
 		const themeButton = screen.getByRole("button", { name: "Alternar tema do editor" });
 		expect(themeButton).toHaveAttribute("aria-pressed", "false");
 
 		await user.click(themeButton);
+		expect(onToggleTheme).toHaveBeenCalledTimes(1);
 
+		rerender(<EditorHeader isLight onToggleTheme={onToggleTheme} publicSlug="marina-souza" />);
 		expect(themeButton).toHaveAttribute("aria-pressed", "true");
 	});
 });

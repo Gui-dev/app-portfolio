@@ -1,7 +1,15 @@
 "use client";
 
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { type ReactElement, useCallback, useMemo, useRef, useState, useTransition } from "react";
+import {
+	type ReactElement,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useTransition,
+} from "react";
 import { publishProfile, saveProfileDraft, unpublishProfile } from "@/app/dashboard/actions";
 import { profileToDraft } from "@/lib/db/mappers";
 import type { ColorMode, ProfileWithRelations, Template } from "@/lib/db/schema";
@@ -21,10 +29,14 @@ import { useAutosave } from "./use-autosave";
 import { usePreviewProfile } from "./use-preview-profile";
 
 type MobileView = "edit" | "preview";
+type UiTheme = "dark" | "light";
+
+const UI_THEME_STORAGE_KEY = "foliocraft:ui-theme";
 
 export function EditorShell({ profile }: { profile: ProfileWithRelations }): ReactElement {
 	const [activeTab, setActiveTab] = useState<EditorTabId>("profile");
 	const [mobileView, setMobileView] = useState<MobileView>("edit");
+	const [uiTheme, setUiTheme] = useState<UiTheme>("dark");
 	const [formVersion, setFormVersion] = useState(0);
 	const [initialDraft, setInitialDraft] = useState<ProfileDraft>(() => profileToDraft(profile));
 	const [draft, setDraft] = useState<ProfileDraft>(() => profileToDraft(profile));
@@ -42,6 +54,27 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 	const lastSaveOkRef = useRef(true);
 	latestDraftRef.current = draft;
 	isPublishedRef.current = isPublished;
+
+	useEffect(() => {
+		try {
+			const stored = window.localStorage.getItem(UI_THEME_STORAGE_KEY);
+			if (stored === "light" || stored === "dark") setUiTheme(stored);
+		} catch {
+			// Storage may be unavailable; keep the default theme.
+		}
+	}, []);
+
+	const toggleUiTheme = useCallback(() => {
+		setUiTheme((current) => {
+			const next: UiTheme = current === "light" ? "dark" : "light";
+			try {
+				window.localStorage.setItem(UI_THEME_STORAGE_KEY, next);
+			} catch {
+				// Persisting the preference is best effort.
+			}
+			return next;
+		});
+	}, []);
 
 	const setConflictState = useCallback((next: ProfileWithRelations | null) => {
 		conflictRef.current = next;
@@ -259,7 +292,11 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 	);
 
 	return (
-		<div className="flex h-full min-h-0 flex-col bg-bg" data-mobile-view={mobileView}>
+		<div
+			className="flex h-full min-h-0 w-full flex-col bg-bg"
+			data-mobile-view={mobileView}
+			data-ui-theme={uiTheme}
+		>
 			<div className="flex shrink-0 items-center justify-center gap-2 border-b border-border bg-surface-2 px-4 py-2 lg:hidden">
 				<button
 					aria-pressed={mobileView === "edit"}
@@ -286,11 +323,15 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 			<div className="flex min-h-0 flex-1 flex-col lg:flex-row">
 				<main
 					aria-label="Área do editor"
-					className={`min-h-0 w-full border-r border-border lg:flex lg:w-[55%] lg:flex-col ${
+					className={`min-h-0 w-full min-w-0 border-r border-border lg:flex lg:w-[55%] lg:flex-col ${
 						mobileView === "edit" ? "flex flex-col" : "hidden"
 					}`}
 				>
-					<EditorHeader publicSlug={publicSlug} />
+					<EditorHeader
+						isLight={uiTheme === "light"}
+						onToggleTheme={toggleUiTheme}
+						publicSlug={publicSlug}
+					/>
 					<TabsPrimitive.Root
 						className="flex min-h-0 w-full flex-1 flex-col"
 						onValueChange={(next) => setActiveTab(next as EditorTabId)}

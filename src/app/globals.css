@@ -4,7 +4,7 @@
  * Design tokens — Figma "Folio craft", Modern dark palette.
  * Raw color values appear only in this token block (R10).
  */
-@theme {
+@theme inline {
 	--color-bg: var(--bg);
 	--color-surface: var(--surface);
 	--color-border: var(--border);
@@ -99,6 +99,42 @@
 	--template-modern-deep: #020617;
 	--appearance-light-bg: #fef3c7;
 	--appearance-light-icon: #d97706;
+}
+
+/* Editor UI light theme. Portfolio templates keep their own inline tokens. */
+[data-ui-theme="light"] {
+	color-scheme: light;
+
+	--bg: #f8fafc;
+	--surface: #ffffff;
+	--surface-2: #f1f5f9;
+	--surface-3: #ffffff;
+	--inset: #f1f5f9;
+	--canvas: #eef2f7;
+	--border: #e2e8f0;
+	--border-strong: #cbd5e1;
+	--fg: #0f172a;
+	--fg-soft: #1e293b;
+	--fg-dim: #334155;
+	--fg-subtle: #64748b;
+	--fg-placeholder: #94a3b8;
+	--muted: #64748b;
+	--accent: #4f46e5;
+	--accent-strong: #4338ca;
+	--accent-violet: #7c3aed;
+	--accent-2: #0891b2;
+	--accent-soft: #4338ca;
+	--accent-cyan: #0e7490;
+	--accent-emerald: #047857;
+	--accent-teal: #0f766e;
+	--accent-sky: #0369a1;
+	--accent-deep: #3730a3;
+	--accent-pale: #6366f1;
+	--danger: #e11d48;
+	--danger-soft: #be123c;
+	--success: #059669;
+	--success-soft: #047857;
+	--warning: #b45309;
 }
 
 body {
