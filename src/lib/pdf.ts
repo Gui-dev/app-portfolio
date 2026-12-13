@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright";
 
 export interface PdfRenderer {
@@ -19,6 +20,30 @@ interface PdfGlobalState {
 }
 
 const pdfGlobal = globalThis as typeof globalThis & PdfGlobalState;
+
+const SYSTEM_CHROMIUM_CANDIDATES = [
+	"/usr/bin/chromium",
+	"/usr/bin/chromium-browser",
+	"/usr/bin/google-chrome",
+	"/usr/bin/google-chrome-stable",
+] as const;
+
+/**
+ * Resolves the browser binary for PDF rendering. Prefers the configured
+ * Playwright path, then a system Chromium, and finally lets Playwright use its
+ * bundled browser.
+ */
+export function resolveChromiumExecutable({
+	configured = process.env.PLAYWRIGHT_CHROMIUM_PATH,
+	exists = existsSync,
+}: {
+	configured?: string;
+	exists?: (path: string) => boolean;
+} = {}): string | undefined {
+	const trimmed = configured?.trim();
+	if (trimmed) return trimmed;
+	return SYSTEM_CHROMIUM_CANDIDATES.find((candidate) => exists(candidate));
+}
 
 const PDF_NAVIGATION_TIMEOUT_MS = 30_000;
 const PDF_RENDER_TIMEOUT_MS = 45_000;
@@ -48,7 +73,7 @@ async function getBrowser(): Promise<Browser> {
 		pdfGlobal.__foliocraftPdfLaunchGeneration = generation;
 		pdfGlobal.__foliocraftPdfBrowserPromise = chromium
 			.launch({
-				executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
+				executablePath: resolveChromiumExecutable(),
 				args: ["--no-sandbox"],
 			})
 			.then(async (browser) => {

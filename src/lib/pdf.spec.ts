@@ -8,6 +8,7 @@ import {
 	renderPdfResponse,
 	renderProfilePdf,
 	renderProfilePdfResponse,
+	resolveChromiumExecutable,
 } from "./pdf";
 
 vi.mock("playwright", () => ({
@@ -50,6 +51,24 @@ function fakeRenderer(result: Uint8Array | Error): PdfRenderer {
 				: vi.fn().mockResolvedValue(result),
 	};
 }
+
+describe("resolveChromiumExecutable", () => {
+	it("should prefer the configured playwright browser path", () => {
+		expect(resolveChromiumExecutable({ configured: "/custom/chrome", exists: () => true })).toBe(
+			"/custom/chrome",
+		);
+	});
+
+	it("should fall back to a system chromium when none is configured", () => {
+		const exists = (path: string) => path === "/usr/bin/chromium";
+
+		expect(resolveChromiumExecutable({ configured: "", exists })).toBe("/usr/bin/chromium");
+	});
+
+	it("should let playwright resolve its bundled browser when nothing exists", () => {
+		expect(resolveChromiumExecutable({ configured: "", exists: () => false })).toBeUndefined();
+	});
+});
 
 describe("pdf", () => {
 	afterEach(() => {
