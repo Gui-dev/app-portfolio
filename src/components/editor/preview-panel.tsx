@@ -5,6 +5,7 @@ import { type ReactElement, useState } from "react";
 import { PortfolioPage } from "@/components/portfolio/portfolio-page";
 import type { ColorMode, ProfileWithRelations } from "@/lib/db/schema";
 import { TEMPLATES } from "@/lib/template";
+import { usePublicHost } from "./use-public-host";
 
 type Viewport = "desktop" | "mobile";
 
@@ -18,6 +19,7 @@ export function PreviewPanel({
 	onColorModeChange?: (mode: ColorMode) => void;
 }): ReactElement {
 	const [viewport, setViewport] = useState<Viewport>("desktop");
+	const host = usePublicHost();
 	const isLight = profile.colorMode === "light";
 
 	return (
@@ -101,7 +103,7 @@ export function PreviewPanel({
 							<div className="flex w-full min-w-0 max-w-[320px] items-center justify-center gap-2 rounded-lg border border-border bg-bg p-1">
 								<Lock aria-hidden="true" className="size-[9px] shrink-0 text-success" />
 								<span className="truncate font-mono text-[11px] leading-[16.5px]">
-									<span className="text-muted">foliocraft.app/</span>
+									<span className="text-muted">{host}/</span>
 									<span className="font-bold text-fg-soft">{publicSlug}</span>
 								</span>
 							</div>

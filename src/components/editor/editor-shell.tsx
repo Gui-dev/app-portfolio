@@ -326,6 +326,7 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 				>
 					<EditorHeader
 						isLight={uiTheme === "light"}
+						isPublished={isPublished}
 						onToggleTheme={toggleUiTheme}
 						publicSlug={publicSlug}
 					/>

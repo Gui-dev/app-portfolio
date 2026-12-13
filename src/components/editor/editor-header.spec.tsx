@@ -20,9 +20,17 @@ afterEach(() => {
 	}
 });
 
-function renderHeader(props: Partial<{ isLight: boolean; onToggleTheme: () => void }> = {}) {
+function renderHeader(
+	props: Partial<{ isLight: boolean; isPublished: boolean; onToggleTheme: () => void }> = {},
+) {
 	return render(
-		<EditorHeader isLight={false} onToggleTheme={() => {}} publicSlug="marina-souza" {...props} />,
+		<EditorHeader
+			isLight={false}
+			isPublished
+			onToggleTheme={() => {}}
+			publicSlug="marina-souza"
+			{...props}
+		/>,
 	);
 }
 
@@ -38,7 +46,7 @@ describe("EditorHeader", () => {
 	it("should render the public URL for the given slug", () => {
 		const { container } = renderHeader();
 
-		expect(container).toHaveTextContent("foliocraft.app/marina-souza");
+		expect(container).toHaveTextContent("localhost:3000/marina-souza");
 	});
 
 	it("should copy the public URL when the copy button is clicked", async () => {
@@ -52,7 +60,16 @@ describe("EditorHeader", () => {
 		renderHeader();
 		await user.click(screen.getByRole("button", { name: "Copiar link do portfólio" }));
 
-		expect(writeText).toHaveBeenCalledWith("https://foliocraft.app/marina-souza");
+		expect(writeText).toHaveBeenCalledWith("http://localhost:3000/marina-souza");
+	});
+
+	it("should disable copying and mark the link as a draft until published", () => {
+		renderHeader({ isPublished: false });
+
+		expect(screen.getByText("Rascunho")).toBeInTheDocument();
+		const copyButton = screen.getByRole("button", { name: "Copiar link do portfólio" });
+		expect(copyButton).toBeDisabled();
+		expect(copyButton).toHaveAttribute("title", "Publique o portfólio para ativar o link");
 	});
 
 	it("should not throw when clipboard copy is unavailable or rejects", async () => {
@@ -66,7 +83,7 @@ describe("EditorHeader", () => {
 		renderHeader();
 		await user.click(screen.getByRole("button", { name: "Copiar link do portfólio" }));
 
-		expect(writeText).toHaveBeenCalledWith("https://foliocraft.app/marina-souza");
+		expect(writeText).toHaveBeenCalledWith("http://localhost:3000/marina-souza");
 		expect(screen.getByRole("button", { name: "Copiar link do portfólio" })).toBeEnabled();
 	});
 
@@ -94,7 +111,9 @@ describe("EditorHeader", () => {
 		await user.click(themeButton);
 		expect(onToggleTheme).toHaveBeenCalledTimes(1);
 
-		rerender(<EditorHeader isLight onToggleTheme={onToggleTheme} publicSlug="marina-souza" />);
+		rerender(
+			<EditorHeader isLight isPublished onToggleTheme={onToggleTheme} publicSlug="marina-souza" />,
+		);
 		expect(themeButton).toHaveAttribute("aria-pressed", "true");
 	});
 });

@@ -84,7 +84,7 @@ describe("ProfileTab", () => {
 
 		await user.type(screen.getByLabelText("Slug Público (/seunome)"), "novo-slug");
 		expect(screen.getByText("novo-slug")).toBeInTheDocument();
-		expect(screen.getByText(/foliocraft\.app\//)).toBeInTheDocument();
+		expect(screen.getByText(/localhost:3000\//)).toBeInTheDocument();
 	});
 
 	it("should surface a slug field error returned by the server", () => {

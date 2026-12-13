@@ -77,7 +77,7 @@ describe("PreviewPanel", () => {
 		);
 
 		expect(screen.getByText("Prévia ao vivo")).toBeInTheDocument();
-		expect(container).toHaveTextContent("foliocraft.app/");
+		expect(container).toHaveTextContent("localhost:3000/");
 		expect(container).toHaveTextContent("lucas-almeida");
 	});
 

@@ -315,6 +315,35 @@ test("should keep typed values when switching editor tabs", async ({ page }) => 
 	await expect(page.getByLabel("Cargo / Headline")).toHaveValue("Engenheira de Plataforma");
 });
 
+test("should copy a public link that opens the published profile", async ({ page }) => {
+	const email = uniqueEmail("copy-link");
+	createdEmails.push(email);
+	const password = "password123";
+	const slug = `copy-link-${Date.now().toString(36)}`;
+
+	await signUpAndVerify(page, email, password);
+	await login(page, email, password);
+
+	const copyButton = page.getByRole("button", { name: "Copiar link do portfólio" });
+	await expect(copyButton).toBeDisabled();
+	await expect(page.getByText("Rascunho", { exact: true })).toBeVisible();
+
+	await page.getByLabel("Slug Público (/seunome)").fill(slug);
+	await expect(page.getByText("Rascunho sincronizado")).toBeVisible({ timeout: 10_000 });
+	await page.getByRole("button", { name: "Salvar e Publicar" }).click();
+	await expect(page.getByRole("button", { name: "Despublicar" })).toBeVisible();
+
+	await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+	await copyButton.click();
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	const origin = new URL(page.url()).origin;
+
+	expect(copied).toBe(`${origin}/${slug}`);
+
+	await page.goto(copied);
+	await expect(page.getByRole("article", { name: /Portfólio de Usuário Teste/ })).toBeVisible();
+});
+
 test("should redirect to login when unauthenticated", async ({ page }) => {
 	await page.goto("/dashboard");
 	await expect(page).toHaveURL(/\/login/);

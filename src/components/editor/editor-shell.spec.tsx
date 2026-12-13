@@ -78,7 +78,7 @@ describe("EditorShell", () => {
 		const { container } = render(<EditorShell profile={makeProfile()} />);
 
 		expect(screen.getByText("FolioCraft")).toBeInTheDocument();
-		expect(container).toHaveTextContent("foliocraft.app/lucas-almeida");
+		expect(container).toHaveTextContent("localhost:3000/lucas-almeida");
 		expect(screen.getByRole("navigation", { name: "Navegação do editor" })).toBeInTheDocument();
 		expect(screen.getByRole("tablist", { name: "Seções do editor" })).toBeInTheDocument();
 		expect(screen.getAllByRole("tab")).toHaveLength(5);

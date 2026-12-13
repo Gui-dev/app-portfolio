@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactElement, useEffect, useId } from "react";
 import { type Resolver, useForm, useWatch } from "react-hook-form";
 import { type ProfileDraft, ProfileDraftSchema } from "@/lib/validation/profile";
+import { usePublicHost } from "./use-public-host";
 
 type AvatarStyle = "gradient" | "solid" | "outline";
 
@@ -51,6 +52,7 @@ export function ProfileForm({
 	serverFieldErrors?: Partial<Record<keyof ProfileDraft, string>>;
 }): ReactElement {
 	const baseId = useId();
+	const host = usePublicHost();
 	const {
 		register,
 		control,
@@ -183,7 +185,7 @@ export function ProfileForm({
 						/>
 					</div>
 					<p className="mt-1 font-mono text-[11px] leading-4 text-muted">
-						foliocraft.app/<span className="text-accent-soft">{slug || "seu-slug"}</span>
+						{host}/<span className="text-accent-soft">{slug || "seu-slug"}</span>
 					</p>
 					{fieldError("slug") ? (
 						<p className={errorClass} id={`${ids.slug}-error`}>

@@ -4,24 +4,28 @@ import { Copy, Layers, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { usePublicHost } from "./use-public-host";
 
 const focusRing =
 	"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 export function EditorHeader({
 	publicSlug,
+	isPublished,
 	isLight,
 	onToggleTheme,
 }: {
 	publicSlug: string | null;
+	isPublished: boolean;
 	isLight: boolean;
 	onToggleTheme: () => void;
 }): ReactElement {
 	const slug = publicSlug?.trim() || "seu-slug";
+	const host = usePublicHost();
 
 	async function copyPublicUrl() {
 		try {
-			await navigator.clipboard?.writeText?.(`https://foliocraft.app/${slug}`);
+			await navigator.clipboard?.writeText?.(`${window.location.origin}/${slug}`);
 		} catch {
 			// Clipboard may be unavailable or denied; keep the editor stable.
 		}
@@ -46,15 +50,25 @@ export function EditorHeader({
 
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-border bg-bg px-3 py-1.5">
-					<span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success" />
+					{isPublished ? (
+						<span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success" />
+					) : (
+						<span className="shrink-0 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-4 tracking-[0.5px] text-warning">
+							Rascunho
+						</span>
+					)}
 					<span className="min-w-0 truncate font-mono text-xs leading-4">
-						<span className="text-fg/80">foliocraft.app/</span>
+						<span className="text-fg/80">{host}/</span>
 						<span className="font-bold text-accent-soft">{slug}</span>
 					</span>
 					<button
 						aria-label="Copiar link do portfólio"
-						className={`ml-1 shrink-0 rounded-md text-muted transition-colors hover:text-fg ${focusRing}`}
+						className={`ml-1 shrink-0 rounded-md text-muted transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+						disabled={!isPublished}
 						onClick={copyPublicUrl}
+						title={
+							isPublished ? "Copiar link do portfólio" : "Publique o portfólio para ativar o link"
+						}
 						type="button"
 					>
 						<Copy aria-hidden="true" className="size-3" />
