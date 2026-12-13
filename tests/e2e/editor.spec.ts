@@ -344,6 +344,27 @@ test("should copy a public link that opens the published profile", async ({ page
 	await expect(page.getByRole("article", { name: /Portfólio de Usuário Teste/ })).toBeVisible();
 });
 
+test("should download the pdf from the editor after publishing", async ({ page }) => {
+	const email = uniqueEmail("editor-pdf");
+	createdEmails.push(email);
+	const password = "password123";
+	const slug = `editor-pdf-${Date.now().toString(36)}`;
+
+	await signUpAndVerify(page, email, password);
+	await login(page, email, password);
+
+	await page.getByLabel("Slug Público (/seunome)").fill(slug);
+	await expect(page.getByText("Rascunho sincronizado")).toBeVisible({ timeout: 10_000 });
+	await page.getByRole("button", { name: "Salvar e Publicar" }).click();
+	await expect(page.getByRole("button", { name: "Despublicar" })).toBeVisible();
+
+	const previewPdf = page.getByRole("link", { name: "Baixar PDF" });
+	await expect(previewPdf).toHaveAttribute("href", `/api/pdf/${slug}`);
+
+	const [download] = await Promise.all([page.waitForEvent("download"), previewPdf.click()]);
+	expect(download.suggestedFilename()).toBe(`${slug}.pdf`);
+});
+
 test("should redirect to login when unauthenticated", async ({ page }) => {
 	await page.goto("/dashboard");
 	await expect(page).toHaveURL(/\/login/);

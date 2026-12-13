@@ -383,6 +383,7 @@ export function EditorShell({ profile }: { profile: ProfileWithRelations }): Rea
 				<div className={`min-h-0 flex-1 ${mobileView === "preview" ? "block" : "hidden"} lg:block`}>
 					<PreviewPanel
 						onColorModeChange={onColorModeChange}
+						pdfHref={pdfHref}
 						profile={previewProfile}
 						publicSlug={publicSlug}
 					/>

@@ -13,10 +13,12 @@ export function PreviewPanel({
 	profile,
 	publicSlug,
 	onColorModeChange,
+	pdfHref,
 }: {
 	profile: ProfileWithRelations;
 	publicSlug: string;
 	onColorModeChange?: (mode: ColorMode) => void;
+	pdfHref?: string;
 }): ReactElement {
 	const [viewport, setViewport] = useState<Viewport>("desktop");
 	const host = usePublicHost();
@@ -76,14 +78,24 @@ export function PreviewPanel({
 						)}
 						<span>{isLight ? "Claro" : "Escuro"}</span>
 					</button>
-					<button
-						type="button"
-						disabled
-						className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-inset px-3 py-1.5 text-xs font-medium leading-4 text-fg-dim disabled:cursor-not-allowed disabled:opacity-60"
-					>
-						<Download aria-hidden="true" className="size-3" />
-						Baixar PDF
-					</button>
+					{pdfHref ? (
+						<a
+							className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-inset px-3 py-1.5 text-xs font-medium leading-4 text-fg-dim transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+							href={pdfHref}
+						>
+							<Download aria-hidden="true" className="size-3" />
+							Baixar PDF
+						</a>
+					) : (
+						<button
+							type="button"
+							disabled
+							className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-inset px-3 py-1.5 text-xs font-medium leading-4 text-fg-dim disabled:cursor-not-allowed disabled:opacity-60"
+						>
+							<Download aria-hidden="true" className="size-3" />
+							Baixar PDF
+						</button>
+					)}
 				</div>
 			</div>
 

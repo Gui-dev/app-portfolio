@@ -81,6 +81,27 @@ describe("PreviewPanel", () => {
 		expect(container).toHaveTextContent("lucas-almeida");
 	});
 
+	it("should link to the pdf when a download is available", () => {
+		render(
+			<PreviewPanel
+				pdfHref="/api/pdf/lucas-almeida"
+				profile={makeProfile()}
+				publicSlug="lucas-almeida"
+			/>,
+		);
+
+		expect(screen.getByRole("link", { name: "Baixar PDF" })).toHaveAttribute(
+			"href",
+			"/api/pdf/lucas-almeida",
+		);
+	});
+
+	it("should keep the pdf download disabled until one is available", () => {
+		render(<PreviewPanel profile={makeProfile()} publicSlug="lucas-almeida" />);
+
+		expect(screen.getByRole("button", { name: "Baixar PDF" })).toBeDisabled();
+	});
+
 	it("should activate the desktop viewport by default and switch to mobile on click", async () => {
 		const user = userEvent.setup();
 		render(<PreviewPanel profile={makeProfile()} publicSlug="lucas-almeida" />);

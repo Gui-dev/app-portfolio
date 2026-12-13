@@ -391,6 +391,10 @@ describe("EditorShell", () => {
 		expect(screen.getByLabelText("Cargo / Headline")).toHaveValue("Publicado");
 		const pdf = screen.getByRole("link", { name: "Exportar PDF" });
 		expect(pdf).toHaveAttribute("href", "/api/pdf/lucas-almeida");
+		expect(screen.getByRole("link", { name: "Baixar PDF" })).toHaveAttribute(
+			"href",
+			"/api/pdf/lucas-almeida",
+		);
 		expect(screen.getByText("Rascunho pronto")).toBeInTheDocument();
 	});
 
