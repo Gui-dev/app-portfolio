@@ -8,6 +8,12 @@ typed templates, publish at `/[slug]`, and export a real PDF.
 
 The product specification lives in [`docs/SPEC.md`](docs/SPEC.md) (in Portuguese).
 
+## Screenshots
+
+| Landing page                                                                                       | Editor with live preview                                                                                       |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ![FolioCraft landing page with the "O portfólio que abre portas" hero](docs/printscreens/home.png) | ![FolioCraft editor showing a Developer template profile in the live preview](docs/printscreens/dashboard.png) |
+
 ## Stack
 
 - **Next.js 15 App Router + React 19 + TypeScript strict** — server-first routing with statically
