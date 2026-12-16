@@ -67,6 +67,32 @@ container com Chromium. Dívidas de `docs/FOLLOW_UPS.md` absorvidas: PDF → 26;
 a11y → 35; UX/testes → 36; higiene → 37. O slug TOCTOU continua aceito pela constraint única e
 pelo tratamento de conflito; não gera task própria.
 
+## Deploy na Vercel (planejado)
+
+Caminho gratuito definido em [`DEPLOY_VERCEL.md`](./DEPLOY_VERCEL.md): Vercel Hobby + Neon + Resend,
+com PDF serverless. Tasks pequenas, uma por vez, com autorização explícita antes da próxima.
+`Implementada = Não` e `Status = [ ]` até execução, gate verde e review aprovado.
+
+Ordem sugerida: **39 → 40 → 41 → 42 → 43 → 44 → 45 → 46 → 47**. Dependências: 39 e 40 são
+independentes; 41→40; 42→41; 43 é independente; 44→39+42+43; 45, 46 e 47→44.
+
+| #   | Task                            | Implementada | Entrega                                                                                                                                                           | Gate                                                                | Status |
+| --- | ------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------ |
+| 39  | SMTP autenticado                | Não          | `SMTP_USER`/`SMTP_PASSWORD` opcionais no `env-schema`; `email.ts` com `auth` e `secure` por porta; testes de transporte com e sem credenciais                     | `pnpm test && pnpm typecheck`                                       | [ ]    |
+| 40  | Renderer de PDF serverless      | Não          | `puppeteer-core` + `@sparticuz/chromium` atrás de `PdfRenderer`; Chromium do sistema no local; `serverExternalPackages` e `maxDuration` na rota; testes unitários | `pnpm test && pnpm typecheck`                                       | [ ]    |
+| 41  | Regressão de PDF e print        | Não          | Mocks e E2E atualizados para o novo renderer; download, reuse, perfil esparso e paridade preview/pública/print                                                    | `pnpm test:e2e tests/e2e/pdf.spec.ts tests/e2e/public-page.spec.ts` | [ ]    |
+| 42  | Node 24 e build de produção     | Não          | `engines.node` em `24.x`; `playwright` fora das dependências de produção; build limpo                                                                             | `pnpm lint && pnpm typecheck && pnpm test && pnpm build`            | [ ]    |
+| 43  | Banco de produção no Neon       | Não          | Projeto em São Paulo, migrations e seed aplicados na conexão direct; credenciais pooled separadas                                                                 | `pnpm db:migrate` + `pnpm seed` + contagem de perfis publicados     | [ ]    |
+| 44  | Primeiro deploy na Vercel       | Não          | Projeto importado, Node 24, env vars de Production e deploy concluído                                                                                             | `/api/health`, `/bruce-wayne`, `/explore` e login demo              | [ ]    |
+| 45  | PDF em produção                 | Não          | `/api/pdf/<slug>` renderizando com Chromium serverless; cold start e limite por instância observados                                                              | `GET /api/pdf/bruce-wayne` → 200 `application/pdf` com PDF válido   | [ ]    |
+| 46  | E-mail transacional em produção | Não          | Domínio verificado no Resend, SMTP configurado na Vercel e fluxos de verificação e reset entregues                                                                | cadastro real recebe verificação + reset de senha                   | [ ]    |
+| 47  | Domínio próprio e SEO           | Não          | Domínio na Vercel, `NEXT_PUBLIC_APP_URL`/`BETTER_AUTH_URL` atualizados, callback OAuth e canonical/OG conferidos                                                  | canonical/OG no domínio final + login                               | [ ]    |
+
+**Decisões fechadas (2026-12-16):** Vercel Hobby para o app, Neon em São Paulo e Resend no free tier;
+PDF via `puppeteer-core` + `@sparticuz/chromium` (não Playwright); SMTP auth opcional para preservar
+o Mailpit local; Node 24 fixado em `engines`; domínio próprio opcional. Sem domínio verificado no
+Resend, o cadastro por e-mail fica limitado e o demo usa a conta seed do Bruce.
+
 ## Fase UI do editor (histórico, concluída)
 
 Fase concluída **antes da Task 3**. Cada linha foi uma task de um componente: o código nasceu com dados mockados (fixtures locais) e foi ligado às queries reais na Task 7. Ao fim de cada task o servidor era deixado de pé + screenshot e a execução parava; `Status [x]` só entrava com autorização explícita.
@@ -120,4 +146,4 @@ Fase concluída **antes da Task 3**. Cada linha foi uma task de um componente: o
 
 - **Node/pnpm:** o ambiente ativo (`node@26`) não fornece pnpm; a task 1 fixa Node 24 via `mise` (fallback `node@25.2.1`, que já tem o shim).
 - **Figma v0:** layout em ajuste; as telas de aba (`8:824`, `8:506`, `7:209`, `8:1116`) são conteúdo isolado a 791px — o layout real é a `home` (`1:177`, 1056 + 864). Re-ler antes de cada task de UI e das tasks 2, 6–9 e 12, e usar `design_diff` contra `.figwright/snapshots/`; nunca medir por screenshot.
-- **Deploy:** alvo adiado; PDF atrás de `PdfRenderer` para permitir container ou Vercel depois.
+- **Deploy:** caminho Vercel planejado nas tasks 39–47; o container continua documentado em `OPERATIONS.md`.
