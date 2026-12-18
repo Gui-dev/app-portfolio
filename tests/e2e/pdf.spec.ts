@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { uniqueSlug } from "./helpers/auth";
 import { createProfile, createPublishedProfile, deleteUsers } from "./helpers/db";
@@ -25,7 +26,28 @@ test("should download a valid pdf from the public page", async ({ request }) => 
 	expect(response.headers()["content-disposition"]).toContain(`attachment; filename="${slug}.pdf"`);
 	expect(response.headers()["x-ratelimit-limit"]).toBeDefined();
 	expect(response.headers()["x-ratelimit-remaining"]).toBeDefined();
-	expect(pdfPrefix(await response.body())).toBe("%PDF-");
+	const body = await response.body();
+	expect(pdfPrefix(body)).toBe("%PDF-");
+	expect(body.byteLength).toBeGreaterThan(1_000);
+});
+
+test("should download a valid pdf through the public page button", async ({ page }) => {
+	const email = uniqueEmail("pdf-button-download");
+	createdEmails.push(email);
+	const slug = uniqueSlug("pdf-btn");
+	await createPublishedProfile({ email, slug, fullName: "Download Wayne" });
+
+	await page.goto(`/${slug}`);
+	const downloadPromise = page.waitForEvent("download");
+	await page.getByRole("link", { name: "Baixar PDF" }).click();
+	const download = await downloadPromise;
+
+	expect(download.suggestedFilename()).toBe(`${slug}.pdf`);
+	const path = await download.path();
+	expect(path).not.toBeNull();
+	const body = await readFile(path as string);
+	expect(body.subarray(0, 5).toString()).toBe("%PDF-");
+	expect(body.byteLength).toBeGreaterThan(1_000);
 });
 
 test("should reuse the browser across requests", async ({ request }) => {
@@ -107,5 +129,7 @@ test("should render a valid pdf for a sparse profile", async ({ request }) => {
 
 	const response = await request.get(`/api/pdf/${slug}`);
 	expect(response.status()).toBe(200);
-	expect(pdfPrefix(await response.body())).toBe("%PDF-");
+	const body = await response.body();
+	expect(pdfPrefix(body)).toBe("%PDF-");
+	expect(body.byteLength).toBeGreaterThan(1_000);
 });

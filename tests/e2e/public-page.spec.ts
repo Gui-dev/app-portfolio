@@ -96,16 +96,19 @@ test("should render the same template and css variables in preview, public page 
 	const preview = page.locator("[data-template]").first();
 	await expect(preview).toHaveAttribute("data-template", "modern");
 	const previewTokens = await templateTokens(preview);
+	const previewName = await preview.locator(".pf-name").textContent();
 
 	await page.goto("/bruce-wayne");
 	const publicArticle = page.locator("[data-template]").first();
 	await expect(publicArticle).toHaveAttribute("data-template", "modern");
 	expect(await templateTokens(publicArticle)).toEqual(previewTokens);
+	expect(await publicArticle.locator(".pf-name").textContent()).toBe(previewName);
 
 	await page.goto("/bruce-wayne/print");
 	const printArticle = page.locator("[data-template]").first();
 	await expect(printArticle).toHaveAttribute("data-template", "modern");
 	expect(await templateTokens(printArticle)).toEqual(previewTokens);
+	expect(await printArticle.locator(".pf-name").textContent()).toBe(previewName);
 
 	const pdf = await page.request.get("/api/pdf/bruce-wayne");
 	expect(pdf.status()).toBe(200);
