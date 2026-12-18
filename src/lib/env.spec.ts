@@ -87,6 +87,26 @@ describe("envSchema", () => {
 		);
 	});
 
+	it("should treat whitespace-only SMTP credentials as unset", () => {
+		const parsed = parseEnv({
+			...validEnv,
+			SMTP_USER: "   ",
+			SMTP_PASSWORD: "   ",
+		});
+
+		expect(parsed.SMTP_USER).toBeUndefined();
+		expect(parsed.SMTP_PASSWORD).toBeUndefined();
+	});
+
+	it.each([
+		{ label: "whitespace user with a password", SMTP_USER: "   ", SMTP_PASSWORD: "re_test" },
+		{ label: "whitespace password with a user", SMTP_USER: "resend", SMTP_PASSWORD: "   " },
+	])("should reject a $label", ({ SMTP_USER, SMTP_PASSWORD }) => {
+		expect(() => parseEnv({ ...validEnv, SMTP_USER, SMTP_PASSWORD })).toThrow(
+			expect.objectContaining({ name: "ZodError" }),
+		);
+	});
+
 	it("should default LOG_LEVEL to info", () => {
 		const parsed = parseEnv(validEnv);
 

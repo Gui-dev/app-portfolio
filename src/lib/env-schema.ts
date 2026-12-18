@@ -4,6 +4,10 @@ function emptyToUndefined(value: unknown): unknown {
 	return value === "" ? undefined : value;
 }
 
+function blankToUndefined(value: unknown): unknown {
+	return typeof value === "string" && value.trim() === "" ? undefined : value;
+}
+
 /**
  * Validated environment variables for the application.
  *
@@ -27,8 +31,8 @@ export const envSchema = z
 		GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
 		SMTP_HOST: z.string().min(1),
 		SMTP_PORT: z.coerce.number().int().positive().default(1025),
-		SMTP_USER: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-		SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+		SMTP_USER: z.preprocess(blankToUndefined, z.string().min(1).optional()),
+		SMTP_PASSWORD: z.preprocess(blankToUndefined, z.string().min(1).optional()),
 		SMTP_FROM: z.string().min(1),
 		NEXT_PUBLIC_APP_URL: z.url(),
 		LOG_LEVEL: z.preprocess(
