@@ -190,8 +190,9 @@ DATABASE_URL='postgresql://foliocraft:<percent-encoded-password>@127.0.0.1:5433/
    SMTP_HOST=smtp.example.com
    SMTP_PORT=587
    SMTP_FROM=FolioCraft <no-reply@example.com>
-   # Optional: IMAGE_TAG=latest, APP_PORT=3000, POSTGRES_PORT=5433, POSTGRES_DB,
-   # POSTGRES_USER, LOG_LEVEL, ERROR_REPORTING_URL, ERROR_REPORTING_TOKEN
+   # Optional: SMTP_USER / SMTP_PASSWORD (both or neither; required by relays like Resend),
+   # IMAGE_TAG=latest, APP_PORT=3000, POSTGRES_PORT=5433, POSTGRES_DB, POSTGRES_USER,
+   # LOG_LEVEL, ERROR_REPORTING_URL, ERROR_REPORTING_TOKEN
    ```
 
    `POSTGRES_PASSWORD` stays raw; `DATABASE_URL` and `BUILD_DATABASE_URL` carry

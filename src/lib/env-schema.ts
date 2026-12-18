@@ -17,26 +17,41 @@ const postgresUrl = z.url({
 	protocol: /^postgres(ql)?$/,
 });
 
-export const envSchema = z.object({
-	DATABASE_URL: postgresUrl,
-	DATABASE_TEST_URL: postgresUrl,
-	BETTER_AUTH_SECRET: z.string().min(32),
-	BETTER_AUTH_URL: z.url(),
-	GITHUB_CLIENT_ID: z.string().min(1).optional(),
-	GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
-	SMTP_HOST: z.string().min(1),
-	SMTP_PORT: z.coerce.number().int().positive().default(1025),
-	SMTP_USER: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-	SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-	SMTP_FROM: z.string().min(1),
-	NEXT_PUBLIC_APP_URL: z.url(),
-	LOG_LEVEL: z.preprocess(
-		emptyToUndefined,
-		z.enum(["debug", "info", "warn", "error"]).default("info"),
-	),
-	ERROR_REPORTING_URL: z.preprocess(emptyToUndefined, z.url().optional()),
-	ERROR_REPORTING_TOKEN: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-});
+export const envSchema = z
+	.object({
+		DATABASE_URL: postgresUrl,
+		DATABASE_TEST_URL: postgresUrl,
+		BETTER_AUTH_SECRET: z.string().min(32),
+		BETTER_AUTH_URL: z.url(),
+		GITHUB_CLIENT_ID: z.string().min(1).optional(),
+		GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+		SMTP_HOST: z.string().min(1),
+		SMTP_PORT: z.coerce.number().int().positive().default(1025),
+		SMTP_USER: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+		SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+		SMTP_FROM: z.string().min(1),
+		NEXT_PUBLIC_APP_URL: z.url(),
+		LOG_LEVEL: z.preprocess(
+			emptyToUndefined,
+			z.enum(["debug", "info", "warn", "error"]).default("info"),
+		),
+		ERROR_REPORTING_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+		ERROR_REPORTING_TOKEN: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+	})
+	.superRefine((value, ctx) => {
+		const hasUser = value.SMTP_USER !== undefined;
+		const hasPassword = value.SMTP_PASSWORD !== undefined;
+
+		if (hasUser === hasPassword) {
+			return;
+		}
+
+		ctx.addIssue({
+			code: "custom",
+			path: [hasUser ? "SMTP_PASSWORD" : "SMTP_USER"],
+			message: "SMTP_USER and SMTP_PASSWORD must be provided together",
+		});
+	});
 
 export type Env = z.infer<typeof envSchema>;
 

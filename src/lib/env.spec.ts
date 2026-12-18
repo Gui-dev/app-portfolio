@@ -78,6 +78,15 @@ describe("envSchema", () => {
 		expect(parsed.SMTP_PASSWORD).toBeUndefined();
 	});
 
+	it("should reject SMTP credentials provided without their pair", () => {
+		expect(() => parseEnv({ ...validEnv, SMTP_USER: "resend" })).toThrow(
+			expect.objectContaining({ name: "ZodError" }),
+		);
+		expect(() => parseEnv({ ...validEnv, SMTP_PASSWORD: "re_test" })).toThrow(
+			expect.objectContaining({ name: "ZodError" }),
+		);
+	});
+
 	it("should default LOG_LEVEL to info", () => {
 		const parsed = parseEnv(validEnv);
 

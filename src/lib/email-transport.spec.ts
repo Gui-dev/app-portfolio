@@ -23,10 +23,27 @@ describe("buildSmtpTransportOptions", () => {
 		expect(options.auth).toEqual({ user: "resend", pass: "re_test" });
 	});
 
+	it("should require TLS when credentials are set", () => {
+		const options = buildSmtpTransportOptions({
+			host: "smtp.resend.com",
+			port: 587,
+			user: "resend",
+			password: "re_test",
+		});
+
+		expect(options.requireTLS).toBe(true);
+	});
+
 	it("should omit auth when neither credential is set", () => {
 		const options = buildSmtpTransportOptions({ host: "localhost", port: 1025 });
 
 		expect(options.auth).toBeUndefined();
+	});
+
+	it("should not require TLS when no credentials are set", () => {
+		const options = buildSmtpTransportOptions({ host: "localhost", port: 1025 });
+
+		expect(options.requireTLS).toBeUndefined();
 	});
 
 	it("should treat empty credentials as unset", () => {
@@ -40,9 +57,22 @@ describe("buildSmtpTransportOptions", () => {
 		expect(options.auth).toBeUndefined();
 	});
 
+	it("should treat whitespace-only credentials as unset", () => {
+		const options = buildSmtpTransportOptions({
+			host: "localhost",
+			port: 1025,
+			user: "   ",
+			password: "   ",
+		});
+
+		expect(options.auth).toBeUndefined();
+	});
+
 	it.each([
 		{ label: "user", user: "resend" },
 		{ label: "password", password: "re_test" },
+		{ label: "whitespace user", user: "   ", password: "re_test" },
+		{ label: "whitespace password", user: "resend", password: "   " },
 	])("should reject a $label without its pair", ({ user, password }) => {
 		expect(() =>
 			buildSmtpTransportOptions({
