@@ -1,13 +1,14 @@
 import { getPublicProfileBySlug } from "@/lib/db/queries";
 import { env } from "@/lib/env";
-import { createPlaywrightRenderer } from "@/lib/pdf";
+import { createPdfRenderer } from "@/lib/pdf";
 import { createPdfRouteHandler } from "@/lib/pdf-route";
 import { createInMemoryRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-const renderer = createPlaywrightRenderer();
+const renderer = createPdfRenderer();
 
 // In-memory, per-instance budget: replicas do not share counters and a restart
 // resets them. The app must sit behind a proxy that overwrites or sanitizes

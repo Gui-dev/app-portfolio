@@ -4,7 +4,7 @@
 #
 # Multi-stage build on the same Node major as .nvmrc/engines. The runtime stage
 # carries Debian's Chromium because `src/lib/pdf.ts` launches a real browser for
-# PDF export; `PLAYWRIGHT_CHROMIUM_PATH` points Playwright at it.
+# PDF export; `PLAYWRIGHT_CHROMIUM_PATH` points Puppeteer at it.
 #
 # Public pages are SSG + ISR, so `next build` prerenders them from the data in
 # a real database. `DATABASE_URL` is therefore a required build argument and
@@ -74,7 +74,7 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium
 
-# System Chromium plus fonts for PDF text; no Playwright browser download.
+# System Chromium plus fonts for PDF text; no browser download at runtime.
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends chromium fonts-liberation ca-certificates \
 	&& rm -rf /var/lib/apt/lists/*

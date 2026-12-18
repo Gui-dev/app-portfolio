@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { type Browser, chromium, type Page } from "playwright";
+import serverlessChromium from "@sparticuz/chromium";
+import puppeteer, { type Browser, type LaunchOptions, type Page } from "puppeteer-core";
 
 export interface PdfRenderer {
 	render(url: string): Promise<Uint8Array>;
@@ -29,9 +30,10 @@ const SYSTEM_CHROMIUM_CANDIDATES = [
 ] as const;
 
 /**
- * Resolves the browser binary for PDF rendering. Prefers the configured
- * Playwright path, then a system Chromium, and finally lets Playwright use its
- * bundled browser.
+ * Resolves the browser binary for local/container PDF rendering. Prefers the
+ * configured path (`PLAYWRIGHT_CHROMIUM_PATH`, set by the Dockerfile and
+ * compose), then a system Chromium. Returns undefined to let Puppeteer try
+ * its default.
  */
 export function resolveChromiumExecutable({
 	configured = process.env.PLAYWRIGHT_CHROMIUM_PATH,
@@ -48,12 +50,29 @@ export function resolveChromiumExecutable({
 const PDF_NAVIGATION_TIMEOUT_MS = 30_000;
 const PDF_RENDER_TIMEOUT_MS = 45_000;
 
-type BrowserWithProcess = Browser & {
-	process?: () => { killed?: boolean; kill(signal?: NodeJS.Signals): boolean } | null;
-};
+/**
+ * Vercel functions have no system browser, so they use the Chromium binary
+ * unpacked by `@sparticuz/chromium` together with its serverless flags.
+ * Everywhere else the container/local system Chromium is used.
+ */
+async function resolveLaunchOptions(): Promise<LaunchOptions> {
+	if (process.env.VERCEL) {
+		const [executablePath, args] = await Promise.all([
+			serverlessChromium.executablePath(),
+			puppeteer.defaultArgs({ args: serverlessChromium.args, headless: "shell" }),
+		]);
+		return { executablePath, args, headless: "shell" };
+	}
+
+	return {
+		executablePath: resolveChromiumExecutable(),
+		args: ["--no-sandbox"],
+		headless: true,
+	};
+}
 
 function killBrowserProcess(browser: Browser | null | undefined): void {
-	const child = (browser as BrowserWithProcess | null | undefined)?.process?.();
+	const child = browser?.process?.();
 	if (child && !child.killed) {
 		try {
 			child.kill("SIGKILL");
@@ -65,17 +84,14 @@ function killBrowserProcess(browser: Browser | null | undefined): void {
 
 async function getBrowser(): Promise<Browser> {
 	const current = pdfGlobal.__foliocraftPdfBrowser;
-	if (current?.isConnected()) return current;
+	if (current?.connected) return current;
 
 	if (!pdfGlobal.__foliocraftPdfBrowserPromise) {
 		pdfGlobal.__foliocraftPdfBrowser = null;
 		const generation = (pdfGlobal.__foliocraftPdfLaunchGeneration ?? 0) + 1;
 		pdfGlobal.__foliocraftPdfLaunchGeneration = generation;
-		pdfGlobal.__foliocraftPdfBrowserPromise = chromium
-			.launch({
-				executablePath: resolveChromiumExecutable(),
-				args: ["--no-sandbox"],
-			})
+		pdfGlobal.__foliocraftPdfBrowserPromise = resolveLaunchOptions()
+			.then((options) => puppeteer.launch(options))
 			.then(async (browser) => {
 				if (pdfGlobal.__foliocraftPdfLaunchGeneration !== generation) {
 					killBrowserProcess(browser);
@@ -120,7 +136,7 @@ if (!pdfGlobal.__foliocraftPdfShutdownHooks) {
 	process.prependOnceListener("SIGINT", closeOnExit);
 }
 
-export function createPlaywrightRenderer(): PdfRenderer {
+export function createPdfRenderer(): PdfRenderer {
 	return {
 		async render(url: string): Promise<Uint8Array> {
 			let page: Page | undefined;
@@ -136,10 +152,10 @@ export function createPlaywrightRenderer(): PdfRenderer {
 						throw new PdfUnavailableError("PDF render timed out");
 					}
 					await opened.goto(url, {
-						waitUntil: "networkidle",
+						waitUntil: "networkidle0",
 						timeout: PDF_NAVIGATION_TIMEOUT_MS,
 					});
-					await opened.emulateMedia({ media: "print" });
+					await opened.emulateMediaType("print");
 					const pdf = await opened.pdf({
 						format: "A4",
 						printBackground: true,

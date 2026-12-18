@@ -83,7 +83,7 @@ describe("security headers", () => {
 describe("next config wiring", () => {
 	it("should disable the powered-by header and serve the security rule", async () => {
 		expect(nextConfig.poweredByHeader).toBe(false);
-		expect(nextConfig.serverExternalPackages).toEqual(["playwright"]);
+		expect(nextConfig.serverExternalPackages).toEqual(["puppeteer-core", "@sparticuz/chromium"]);
 
 		const rules = await nextConfig.headers?.();
 

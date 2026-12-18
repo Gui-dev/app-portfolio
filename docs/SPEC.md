@@ -23,7 +23,7 @@ autenticação, exportação de PDF e disciplina de testes/CI em um produto coes
 | 6   | Idioma                  | UI em pt-BR; código, commits, README e docs em inglês                                                      |
 | 7   | Banco                   | Postgres 16 + Drizzle ORM, via Podman Compose                                                              |
 | 8   | Renderização            | SSG + ISR on-demand para páginas públicas; SSR no dashboard                                                |
-| 9   | PDF                     | Playwright renderizando `/[slug]/print` (fonte única)                                                      |
+| 9   | PDF                     | Puppeteer renderizando `/[slug]/print` (fonte única); Chromium serverless na Vercel                        |
 | 10  | Tema                    | 3 templates do Figma (**Minimal, Developer, Modern**) × light/dark + monograma (gradiente/sólido/contorno) |
 | 11  | Avatar                  | Sem upload; monograma com iniciais                                                                         |
 | 12  | Slug                    | Único, editável, escrow em `slug_history` com 301/308                                                      |
@@ -65,7 +65,7 @@ autenticação, exportação de PDF e disciplina de testes/CI em um produto coes
 | `/explore`                            | ISR 300s + `revalidatePath` | Perfis publicados, 12/página; página 1 em `/explore`, seguintes em `/explore/page/[n]`                                                               |
 | `/[slug]`                             | **SSG + ISR**               | `generateStaticParams` (publicados, máx. 100), `revalidate = 300`, `dynamicParams`, `notFound()` para rascunho/inexistente, 301/308 para slug antigo |
 | `/[slug]/print`                       | SSR                         | Fonte única do PDF; `noindex`; 404 para rascunho; resolve slug antigo                                                                                |
-| `/api/pdf/[slug]`                     | Node runtime                | Playwright → PDF A4; 404 para rascunho; 503 se Chromium falhar                                                                                       |
+| `/api/pdf/[slug]`                     | Node runtime                | Puppeteer → PDF A4; 404 para rascunho; 503 se Chromium falhar                                                                                        |
 | `/[slug]/opengraph-image`             | Node runtime                | `ImageResponse` 1200×630 com o tema do perfil; 404 para rascunho                                                                                     |
 | `/opengraph-image`                    | Node runtime                | OG da landing                                                                                                                                        |
 | `/sitemap.xml`, `/robots.txt`         | `sitemap.ts` / `robots.ts`  | Só publicados; bloqueiam dashboard/auth/api                                                                                                          |
@@ -141,7 +141,7 @@ buildProfileOgAlt(profile): string
 
 // src/lib/pdf.ts
 interface PdfRenderer { render(url: string): Promise<Uint8Array> }
-createPlaywrightRenderer(): PdfRenderer
+createPdfRenderer(): PdfRenderer
 renderProfilePdf(renderer: PdfRenderer, url: string): Promise<Uint8Array>
 
 // src/app/dashboard/actions.ts
@@ -219,12 +219,13 @@ Monograma: `gradient` (acento→accent-2), `solid` (acento), `outline` (borda + 
 
 - `/[slug]/print` renderiza `PortfolioPage` sem chrome, com CSS `@media print`
   (`@page { size: A4; margin: 12mm }`, `break-inside: avoid` nas seções).
-- `renderProfilePdf` abre a rota com Playwright (`emulateMedia({ media: 'print' })`,
+- `renderProfilePdf` abre a rota com Puppeteer (`emulateMediaType('print')`,
   `page.pdf({ format: 'A4', printBackground: true })`), timeout de 30s, browser reutilizado
   entre requisições e fechado no shutdown.
 - Falha do Chromium → `503` com mensagem, nunca request pendurado.
 - Mesmo endpoint para os botões "Exportar PDF" (editor) e "Baixar PDF" (página pública).
-- `PdfRenderer` é interface: trocar para `@sparticuz/chromium` (Vercel) não muda o resto.
+- `PdfRenderer` é interface: `@sparticuz/chromium` na Vercel e Chromium do sistema localmente
+  não mudam o resto.
 
 ---
 

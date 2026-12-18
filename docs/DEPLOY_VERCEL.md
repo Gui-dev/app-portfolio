@@ -6,8 +6,9 @@ in December 2026 and can change.
 
 ## Required code changes
 
-The app was built for a container with system Chromium and a local Mailpit server. One change is
-still required before a Vercel deployment is fully functional, plus a Node version pin.
+The app was built for a container with system Chromium and a local Mailpit server. SMTP
+authentication and serverless PDF rendering are implemented; the Node version pin and removing the
+runtime `playwright` dependency remain before a Vercel deployment.
 
 ### 1. SMTP authentication (done)
 
@@ -18,24 +19,19 @@ without credentials; a half-configured pair fails fast.
 Port 587 uses STARTTLS, so `secure` must be `false` there; port 465 uses implicit TLS. Set
 `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_USER=resend` and `SMTP_PASSWORD=<API key>`.
 
-### 2. Serverless PDF rendering
+### 2. Serverless PDF rendering (done)
 
-Playwright has no browser on Vercel. Use `puppeteer-core` with `@sparticuz/chromium` on Vercel and
-keep the system Chromium locally:
+Playwright has no browser on Vercel. PDF rendering now uses `puppeteer-core` with
+`@sparticuz/chromium` on Vercel and keeps the system Chromium locally:
 
-```bash
-pnpm add puppeteer-core @sparticuz/chromium
-pnpm remove playwright
-```
-
-- Add both packages to `serverExternalPackages` in `next.config.ts`.
-- In `src/lib/pdf.ts`, launch Puppeteer with `await chromium.executablePath()` when
-  `process.env.VERCEL` is set; otherwise keep `resolveChromiumExecutable()`.
-- Set `export const maxDuration = 60` in `src/app/api/pdf/[slug]/route.ts`.
-- Update `src/lib/pdf.spec.ts` to mock the new renderer.
-- Keep `@playwright/test` as a dev dependency for the E2E suite.
-
-Without change 2, `/api/pdf/[slug]` returns 503.
+- Both packages are in `dependencies` and `serverExternalPackages` in `next.config.ts`.
+- `src/lib/pdf.ts` launches Puppeteer with `chromium.executablePath()`, `chromium.args` and
+  `headless: "shell"` when `process.env.VERCEL` is set; otherwise it launches the system Chromium
+  (`resolveChromiumExecutable()`) with `--no-sandbox`.
+- `export const maxDuration = 60` is set in `src/app/api/pdf/[slug]/route.ts`.
+- `src/lib/pdf.spec.ts` mocks the new renderer.
+- Keep `@playwright/test` as a dev dependency for the E2E suite; remove the runtime `playwright`
+  dependency (task 42).
 
 ### 3. Node version
 

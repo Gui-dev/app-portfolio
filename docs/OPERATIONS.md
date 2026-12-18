@@ -11,8 +11,8 @@ Related docs: [`TESTING.md`](./TESTING.md) for the development gate,
 
 - `node:24-bookworm-slim` runtime (matches `.nvmrc` / `engines`), non-root `nextjs`
   user (uid/gid 1001).
-- `.next/standalone` (includes traced `node_modules`, among them `playwright`)
-  plus `.next/static`, served by `node server.js` on `PORT=3000`, bound to
+- `.next/standalone` (includes traced `node_modules`, among them `puppeteer-core` and
+  `@sparticuz/chromium`) plus `.next/static`, served by `node server.js` on `PORT=3000`, bound to
   `HOSTNAME=0.0.0.0`.
 - System Chromium at `/usr/bin/chromium` (`PLAYWRIGHT_CHROMIUM_PATH`) and
   `fonts-liberation` for PDF text. No browser download happens at build time.
@@ -288,8 +288,8 @@ temporary database outage does not trigger restart loops.
 
 ## PDF and Chromium
 
-`/api/pdf/[slug]` loads `/{slug}/print` in Chromium through Playwright and
-returns `application/pdf`. Details that matter in production:
+`/api/pdf/[slug]` loads `/{slug}/print` in Chromium through Puppeteer
+(`puppeteer-core`) and returns `application/pdf`. Details that matter in production:
 
 - The browser binary is Debian's `/usr/bin/chromium`; `src/lib/pdf.ts` passes
   `--no-sandbox` and the configured `PLAYWRIGHT_CHROMIUM_PATH`. `fonts-liberation`
