@@ -14,6 +14,12 @@ function pdfPrefix(body: Buffer): string {
 	return body.subarray(0, 5).toString();
 }
 
+function expectValidPdf(body: Buffer): void {
+	expect(pdfPrefix(body)).toBe("%PDF-");
+	expect(body.byteLength).toBeGreaterThan(1_000);
+	expect(body.subarray(-32).toString("latin1")).toContain("%%EOF");
+}
+
 test("should download a valid pdf from the public page", async ({ request }) => {
 	const email = uniqueEmail("pdf-download");
 	createdEmails.push(email);
@@ -26,9 +32,7 @@ test("should download a valid pdf from the public page", async ({ request }) => 
 	expect(response.headers()["content-disposition"]).toContain(`attachment; filename="${slug}.pdf"`);
 	expect(response.headers()["x-ratelimit-limit"]).toBeDefined();
 	expect(response.headers()["x-ratelimit-remaining"]).toBeDefined();
-	const body = await response.body();
-	expect(pdfPrefix(body)).toBe("%PDF-");
-	expect(body.byteLength).toBeGreaterThan(1_000);
+	expectValidPdf(await response.body());
 });
 
 test("should download a valid pdf through the public page button", async ({ page }) => {
@@ -43,11 +47,10 @@ test("should download a valid pdf through the public page button", async ({ page
 	const download = await downloadPromise;
 
 	expect(download.suggestedFilename()).toBe(`${slug}.pdf`);
+	expect(await download.failure()).toBeNull();
 	const path = await download.path();
-	expect(path).not.toBeNull();
-	const body = await readFile(path as string);
-	expect(body.subarray(0, 5).toString()).toBe("%PDF-");
-	expect(body.byteLength).toBeGreaterThan(1_000);
+	const body = await readFile(path);
+	expectValidPdf(body);
 });
 
 test("should reuse the browser across requests", async ({ request }) => {
@@ -59,7 +62,7 @@ test("should reuse the browser across requests", async ({ request }) => {
 	for (let attempt = 0; attempt < 2; attempt += 1) {
 		const response = await request.get(`/api/pdf/${slug}`);
 		expect(response.status()).toBe(200);
-		expect(pdfPrefix(await response.body())).toBe("%PDF-");
+		expectValidPdf(await response.body());
 	}
 });
 
@@ -129,7 +132,5 @@ test("should render a valid pdf for a sparse profile", async ({ request }) => {
 
 	const response = await request.get(`/api/pdf/${slug}`);
 	expect(response.status()).toBe(200);
-	const body = await response.body();
-	expect(pdfPrefix(body)).toBe("%PDF-");
-	expect(body.byteLength).toBeGreaterThan(1_000);
+	expectValidPdf(await response.body());
 });
