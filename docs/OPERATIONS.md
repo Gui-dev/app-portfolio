@@ -89,6 +89,8 @@ stops the process immediately.
 | `SMTP_HOST`                | yes      | Production mail relay host.                                               |
 | `SMTP_PORT`                | yes\*    | Required by compose; the schema alone defaults to `1025`.                 |
 | `SMTP_FROM`                | yes      | From header, e.g. `FolioCraft <no-reply@example.com>`.                    |
+| `SMTP_USER`                | no       | Relay username; required together with `SMTP_PASSWORD`.                   |
+| `SMTP_PASSWORD`            | no       | Relay password or API key; required together with `SMTP_USER`.            |
 | `GITHUB_CLIENT_ID`         | no       | Enables GitHub sign-in only when the secret is also set.                  |
 | `GITHUB_CLIENT_SECRET`     | no       | See above.                                                                |
 | `LOG_LEVEL`                | no       | `debug` \| `info` \| `warn` \| `error`; defaults to `info`.               |

@@ -49,6 +49,35 @@ describe("envSchema", () => {
 		expect(parsed.SMTP_PORT).toBe(1025);
 	});
 
+	it("should accept SMTP credentials", () => {
+		const parsed = parseEnv({
+			...validEnv,
+			SMTP_USER: "resend",
+			SMTP_PASSWORD: "re_test",
+		});
+
+		expect(parsed.SMTP_USER).toBe("resend");
+		expect(parsed.SMTP_PASSWORD).toBe("re_test");
+	});
+
+	it("should leave SMTP credentials unset by default", () => {
+		const parsed = parseEnv(validEnv);
+
+		expect(parsed.SMTP_USER).toBeUndefined();
+		expect(parsed.SMTP_PASSWORD).toBeUndefined();
+	});
+
+	it("should treat empty SMTP credentials as unset", () => {
+		const parsed = parseEnv({
+			...validEnv,
+			SMTP_USER: "",
+			SMTP_PASSWORD: "",
+		});
+
+		expect(parsed.SMTP_USER).toBeUndefined();
+		expect(parsed.SMTP_PASSWORD).toBeUndefined();
+	});
+
 	it("should default LOG_LEVEL to info", () => {
 		const parsed = parseEnv(validEnv);
 

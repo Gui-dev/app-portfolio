@@ -6,28 +6,17 @@ in December 2026 and can change.
 
 ## Required code changes
 
-The app was built for a container with system Chromium and a local Mailpit server. Two changes are
-required before a Vercel deployment is fully functional, plus a Node version pin.
+The app was built for a container with system Chromium and a local Mailpit server. One change is
+still required before a Vercel deployment is fully functional, plus a Node version pin.
 
-### 1. SMTP authentication
+### 1. SMTP authentication (done)
 
-`src/lib/email.ts` creates a Nodemailer transport without credentials. Mailpit accepts that; Resend
-does not. Add `SMTP_USER` and `SMTP_PASSWORD` to `src/lib/env-schema.ts` as optional values, so local
-Mailpit keeps working, and pass them as `auth`:
+`src/lib/email.ts` now builds its transport through `buildSmtpTransportOptions`, which reads the
+optional `SMTP_USER` and `SMTP_PASSWORD` and passes them as `auth`. Local Mailpit keeps working
+without credentials; a half-configured pair fails fast.
 
-```ts
-const transporter = nodemailer.createTransport({
-	host: env.SMTP_HOST,
-	port: env.SMTP_PORT,
-	secure: env.SMTP_PORT === 465,
-	auth:
-		env.SMTP_USER && env.SMTP_PASSWORD
-			? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD }
-			: undefined,
-});
-```
-
-Port 587 uses STARTTLS, so `secure` must be `false` there; port 465 uses implicit TLS.
+Port 587 uses STARTTLS, so `secure` must be `false` there; port 465 uses implicit TLS. Set
+`SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_USER=resend` and `SMTP_PASSWORD=<API key>`.
 
 ### 2. Serverless PDF rendering
 
@@ -46,8 +35,7 @@ pnpm remove playwright
 - Update `src/lib/pdf.spec.ts` to mock the new renderer.
 - Keep `@playwright/test` as a dev dependency for the E2E suite.
 
-Without change 1, email verification and password reset fail. Without change 2, `/api/pdf/[slug]`
-returns 503.
+Without change 2, `/api/pdf/[slug]` returns 503.
 
 ### 3. Node version
 

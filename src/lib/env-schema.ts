@@ -26,6 +26,8 @@ export const envSchema = z.object({
 	GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
 	SMTP_HOST: z.string().min(1),
 	SMTP_PORT: z.coerce.number().int().positive().default(1025),
+	SMTP_USER: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+	SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 	SMTP_FROM: z.string().min(1),
 	NEXT_PUBLIC_APP_URL: z.url(),
 	LOG_LEVEL: z.preprocess(
