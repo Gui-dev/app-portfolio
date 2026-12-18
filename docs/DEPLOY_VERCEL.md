@@ -24,7 +24,9 @@ Port 587 uses STARTTLS, so `secure` must be `false` there; port 465 uses implici
 Playwright has no browser on Vercel. PDF rendering now uses `puppeteer-core` with
 `@sparticuz/chromium` on Vercel and keeps the system Chromium locally:
 
-- Both packages are in `dependencies` and `serverExternalPackages` in `next.config.ts`.
+- Both packages are in `dependencies` and `serverExternalPackages` in `next.config.ts`;
+  `outputFileTracingIncludes` ships `@sparticuz/chromium/bin/**` with `/api/pdf/**` because the
+  archive is read from a dynamic path the tracer cannot follow.
 - `src/lib/pdf.ts` launches Puppeteer with `chromium.executablePath()`, `chromium.args` and
   `headless: "shell"` when `process.env.VERCEL` is set; otherwise it launches the system Chromium
   (`resolveChromiumExecutable()`) with `--no-sandbox`.
@@ -127,7 +129,7 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - `/bruce-wayne` renders the seeded public profile.
 - `/explore` lists published profiles.
 - Sign in with `bruce@wayne.dev` / `foliocraft-demo` and open the editor.
-- `/api/pdf/bruce-wayne` returns `200` with `application/pdf` (only after the PDF change).
+- `/api/pdf/bruce-wayne` returns `200` with `application/pdf`.
 - Sign up with a real address and receive the verification email (only with a verified Resend
   domain).
 

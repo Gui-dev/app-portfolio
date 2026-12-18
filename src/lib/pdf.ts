@@ -32,8 +32,9 @@ const SYSTEM_CHROMIUM_CANDIDATES = [
 /**
  * Resolves the browser binary for local/container PDF rendering. Prefers the
  * configured path (`PLAYWRIGHT_CHROMIUM_PATH`, set by the Dockerfile and
- * compose), then a system Chromium. Returns undefined to let Puppeteer try
- * its default.
+ * compose), then a system Chromium. Returns undefined when no candidate is
+ * found; `puppeteer-core` has no bundled browser, so the launch then fails and
+ * the route responds 503.
  */
 export function resolveChromiumExecutable({
 	configured = process.env.PLAYWRIGHT_CHROMIUM_PATH,

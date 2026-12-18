@@ -84,6 +84,9 @@ describe("next config wiring", () => {
 	it("should disable the powered-by header and serve the security rule", async () => {
 		expect(nextConfig.poweredByHeader).toBe(false);
 		expect(nextConfig.serverExternalPackages).toEqual(["puppeteer-core", "@sparticuz/chromium"]);
+		expect(nextConfig.outputFileTracingIncludes).toEqual({
+			"/api/pdf/**": ["./node_modules/@sparticuz/chromium/bin/**"],
+		});
 
 		const rules = await nextConfig.headers?.();
 
