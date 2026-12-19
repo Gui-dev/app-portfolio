@@ -47,28 +47,36 @@ and the local toolchain. New Vercel projects default to a newer major.
 3. Open **Connect** and copy both connection strings:
    - **Pooled** (host ends in `-pooler`) for the Vercel runtime.
    - **Direct** for migrations and seeding.
-4. Keep the direct string as `NEON_DIRECT`.
+4. Keep both strings in the gitignored `.env.neon` at the repository root as `NEON_DIRECT`
+   (host without `-pooler`) and `NEON_POOLED` (host with `-pooler`). Single-quote both values
+   because the URL contains `&`.
 
 The free plan includes 1 GB of storage, 100 CU-hours per project per month and scales to zero after
 5 minutes of inactivity. That is enough for a portfolio.
 
 ## 2. Run migrations and seed
 
-From the repository root, with the local `.env` filled in for the remaining variables:
+From the repository root, with `.env.neon` and the local `.env` (for the remaining variables)
+filled in:
 
 ```bash
-export NEON_DIRECT='postgresql://user:password@ep-xxxx.sa-east-1.aws.neon.tech/neondb?sslmode=require'
+set -a; . ./.env.neon; set +a
 
 DATABASE_URL="$NEON_DIRECT" mise exec -- pnpm db:migrate
 DATABASE_URL="$NEON_DIRECT" mise exec -- pnpm seed
 ```
 
-`dotenv` does not override an exported variable, so the command targets Neon while the rest of the
-environment still comes from `.env`. Migrations and seeding must run **before** the first Vercel
-build: `generateStaticParams` queries published profiles during `next build`, and the demo profile
-should be prerendered.
+`dotenv` does not override an exported variable, so the commands target Neon while the rest of the
+environment still comes from `.env`. Keep `.env.neon` readable only by you (`chmod 600`) and never
+commit it.
 
-Use the direct connection for migrations. The pooled connection is for the application runtime.
+Migrations and seeding must run **before** the first Vercel build: `generateStaticParams` queries
+published profiles during `next build`, and the demo profile should be prerendered. Treat `pnpm seed`
+as one-shot in production: it is row-idempotent, but it re-stamps timestamps and overwrites profile
+content, so re-running it reverts edits made in the editor.
+
+Use the direct connection for migrations. The pooled connection (`NEON_POOLED`) is for the
+application runtime.
 
 ## 3. Set up email on Resend
 
@@ -132,6 +140,8 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - `/api/pdf/bruce-wayne` returns `200` with `application/pdf`.
 - Sign up with a real address and receive the verification email (only with a verified Resend
   domain).
+- After the checks, change the demo account password (or remove the demo user): `foliocraft-demo`
+  is publicly documented and the seeded account can edit or unpublish the only public profile.
 
 ## 9. Custom domain (optional)
 
@@ -152,6 +162,8 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - **The build reads the database.** Run migrations first or the build fails.
 - **Pooled vs direct connections.** Use the pooled string at runtime and the direct string for
   migrations, `pg_dump` and other session-level work.
+- **Neon runs a newer Postgres major than local.** Neon provisioned Postgres 18 while local and CI
+  use 16; migrations apply cleanly today, but check new SQL that depends on server defaults.
 - **The rate limiter is in memory**, so limits are per function instance, not global.
 - **Vercel Hobby is for personal, non-commercial use.** A portfolio fits.
 - **`output: "standalone"` is ignored by Vercel.** It exists for the container deployment described
