@@ -85,7 +85,9 @@ describe("next config wiring", () => {
 		expect(nextConfig.poweredByHeader).toBe(false);
 		expect(nextConfig.serverExternalPackages).toEqual(["puppeteer-core", "@sparticuz/chromium"]);
 		expect(nextConfig.outputFileTracingIncludes).toEqual({
-			"/api/pdf/**": ["./node_modules/@sparticuz/chromium/bin/**"],
+			"/api/pdf/**": [
+				"./node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**",
+			],
 		});
 
 		const rules = await nextConfig.headers?.();
