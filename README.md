@@ -25,7 +25,9 @@ The product specification lives in [`docs/SPEC.md`](docs/SPEC.md) (in Portuguese
 - **Zod** — one source of truth for form validation, Server Actions, and boot-time environment
   validation.
 - **react-hook-form** — autosaving editor forms with accessible field-level errors.
-- **Playwright** — real browser PDF rendering and end-to-end coverage.
+- **Playwright** — end-to-end and accessibility browser coverage.
+- **Puppeteer + `@sparticuz/chromium`** — serverless Chromium PDF rendering on Vercel, system
+  Chromium locally.
 - **Vitest + Testing Library + MSW** — unit, component, and integration tests at the right boundary.
 - **Biome, Lefthook, commitlint, pnpm** — one formatter/linter, local hooks, Conventional Commits,
   and a single package manager.
@@ -38,7 +40,7 @@ The product specification lives in [`docs/SPEC.md`](docs/SPEC.md) (in Portuguese
 | `/explore`                            | ISR 300s + `revalidatePath` | Published profiles, 12 per page; page 1 at `/explore`, next at `/explore/page/[n]`                                     |
 | `/[slug]`                             | **SSG + ISR**               | `generateStaticParams` (published, max 100), `revalidate = 300`, dynamic params, 404 for drafts, 301/308 for old slugs |
 | `/[slug]/print`                       | SSR                         | Single PDF source; `noindex`; 404 for drafts; resolves old slugs                                                       |
-| `/api/pdf/[slug]`                     | Node runtime                | Playwright renders A4 PDF; 404 for drafts; 503 when Chromium fails                                                     |
+| `/api/pdf/[slug]`                     | Node runtime                | Chromium renders A4 PDF; 404 for drafts; 503 when Chromium fails                                                       |
 | `/[slug]/opengraph-image`             | Node runtime                | `ImageResponse` 1200×630 using the profile theme; 404 for drafts                                                       |
 | `/opengraph-image`                    | Node runtime                | Landing page OpenGraph image                                                                                           |
 | `/sitemap.xml`, `/robots.txt`         | `sitemap.ts` / `robots.ts`  | Published profiles only; dashboard, auth, and API paths blocked                                                        |
@@ -73,7 +75,7 @@ tests/e2e/               Playwright specs and database/email helpers
 
 Data flow: the editor saves drafts through Server Actions, which revalidate the affected paths;
 public pages and `/explore` read published profiles through `src/lib/db/queries.ts`; the PDF endpoint
-loads `/[slug]/print` in Playwright. Preview, public page, and print all render the same
+loads `/[slug]/print` in Chromium (Puppeteer). Preview, public page, and print all render the same
 `PortfolioPage` component with tokens from the selected template.
 
 ## Local auth and email

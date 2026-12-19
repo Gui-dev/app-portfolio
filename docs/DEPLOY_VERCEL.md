@@ -8,7 +8,7 @@ in December 2026 and can change.
 
 The app was built for a container with system Chromium and a local Mailpit server. SMTP
 authentication, serverless PDF rendering and the Node 24 pin are implemented, and the runtime
-`playwright` dependency is gone; the deployment steps below assume all three.
+`playwright` dependency is gone; the deployment steps below assume all of the above.
 
 ### 1. SMTP authentication (done)
 
