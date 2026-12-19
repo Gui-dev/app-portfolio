@@ -145,6 +145,9 @@ endpoints, PDF/Chromium, backups, upgrades).
 `/clark-kent` is intentionally unpublished: it returns 404 and is absent from `/explore` and the
 sitemap.
 
+These credentials come from `pnpm seed` for local and CI databases. The public deployment rotates
+both demo passwords after the first deploy and keeps the production value outside this repository.
+
 ## Scripts
 
 | Command                             | Purpose                                          |

@@ -28,8 +28,8 @@ Playwright has no browser on Vercel. PDF rendering now uses `puppeteer-core` wit
   `outputFileTracingIncludes` ships the chromium `bin/**` files with `/api/pdf/**` because the
   archive is read from a dynamic path the tracer cannot follow. The glob targets the pnpm store
   path (`node_modules/.pnpm/@sparticuz+chromium@*/.../bin/**`): the hoisted `node_modules` entry is
-  a symlink, and Next 15.5+ traces symlinked directories in a way Vercel rejects while packaging
-  the serverless function (`invalid_zip_file`).
+  a symlink, and tracing through it makes Vercel reject the serverless package
+  (`invalid_zip_file`).
 - `src/lib/pdf.ts` launches Puppeteer with `chromium.executablePath()`, `chromium.args` and
   `headless: "shell"` when `process.env.VERCEL` is set; otherwise it launches the system Chromium
   (`resolveChromiumExecutable()`) with `--no-sandbox`.
@@ -139,12 +139,14 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - `/api/health` returns `{"status":"ok"}`.
 - `/bruce-wayne` renders the seeded public profile.
 - `/explore` lists published profiles.
-- Sign in with `bruce@wayne.dev` / `foliocraft-demo` and open the editor.
+- Sign in with `bruce@wayne.dev` and the production demo password (stored outside the repo; the
+  seeded `foliocraft-demo` is public and rotated after the first deploy) and open the editor.
 - `/api/pdf/bruce-wayne` returns `200` with `application/pdf`.
 - Sign up with a real address and receive the verification email (only with a verified Resend
   domain).
-- After the checks, change the demo account password (or remove the demo user): `foliocraft-demo`
-  is publicly documented and the seeded account can edit or unpublish the only public profile.
+- The seeded `foliocraft-demo` password is publicly documented; rotate it for both demo accounts
+  right after the first deploy (its rotation in Neon was done after the task 44 checks). Keep the
+  production value outside the repository for later checks.
 
 ## 9. Custom domain (optional)
 
@@ -167,6 +169,9 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
   migrations, `pg_dump` and other session-level work.
 - **Neon runs a newer Postgres major than local.** Neon provisioned Postgres 18 while local and CI
   use 16; migrations apply cleanly today, but check new SQL that depends on server defaults.
+- **Function region matches the database.** The project's serverless function region is `gru1`
+  (São Paulo) to sit next to Neon; the Vercel default `iad1` adds cross-region latency to every DB
+  query and PDF render.
 - **The rate limiter is in memory**, so limits are per function instance, not global.
 - **Vercel Hobby is for personal, non-commercial use.** A portfolio fits.
 - **`output: "standalone"` is ignored by Vercel.** It exists for the container deployment described

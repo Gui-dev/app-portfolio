@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
 	// The serverless Chromium archive is read from disk at runtime through a
 	// dynamic path, so Next's file tracer misses it; include it for the PDF route.
 	// Target the pnpm store path directly: globbing the hoisted node_modules
-	// symlink makes Next 15.5+ trace symlinked directories, which Vercel rejects
-	// when packaging serverless functions.
+	// symlink traces through a symlinked directory, which Vercel rejects when
+	// packaging serverless functions.
 	outputFileTracingIncludes: {
 		"/api/pdf/**": [
 			"./node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**",
