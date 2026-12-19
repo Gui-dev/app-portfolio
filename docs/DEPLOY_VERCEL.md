@@ -145,7 +145,7 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - Sign up with a real address and receive the verification email (only with a verified Resend
   domain).
 - The seeded `foliocraft-demo` password is publicly documented; rotate it for both demo accounts
-  right after the first deploy (its rotation in Neon was done after the task 44 checks). Keep the
+  right after the first deploy (the rotation in Neon was done after the task 44 checks). Keep the
   production value outside the repository for later checks.
 
 ## 9. Custom domain (optional)
