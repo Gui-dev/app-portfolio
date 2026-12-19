@@ -7,8 +7,8 @@ in December 2026 and can change.
 ## Required code changes
 
 The app was built for a container with system Chromium and a local Mailpit server. SMTP
-authentication and serverless PDF rendering are implemented; the Node version pin and removing the
-runtime `playwright` dependency remain before a Vercel deployment.
+authentication, serverless PDF rendering and the Node 24 pin are implemented, and the runtime
+`playwright` dependency is gone; the deployment steps below assume all three.
 
 ### 1. SMTP authentication (done)
 
@@ -32,13 +32,13 @@ Playwright has no browser on Vercel. PDF rendering now uses `puppeteer-core` wit
   (`resolveChromiumExecutable()`) with `--no-sandbox`.
 - `export const maxDuration = 60` is set in `src/app/api/pdf/[slug]/route.ts`.
 - `src/lib/pdf.spec.ts` mocks the new renderer.
-- Keep `@playwright/test` as a dev dependency for the E2E suite; remove the runtime `playwright`
-  dependency (task 42).
+- `@playwright/test` stays a dev dependency for the E2E suite; the runtime `playwright` dependency
+  was removed (task 42) and is only pulled in transitively by `@playwright/test`.
 
-### 3. Node version
+### 3. Node version (done)
 
-Pin `engines.node` to `24.x` in `package.json` so Vercel uses the same major version as mise and
-the local toolchain. New Vercel projects default to a newer major.
+`engines.node` is pinned to `24.x` in `package.json` so Vercel uses the same major version as mise
+and the local toolchain. New Vercel projects default to a newer major.
 
 ## 1. Create the database on Neon
 
