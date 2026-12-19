@@ -25,8 +25,11 @@ Playwright has no browser on Vercel. PDF rendering now uses `puppeteer-core` wit
 `@sparticuz/chromium` on Vercel and keeps the system Chromium locally:
 
 - Both packages are in `dependencies` and `serverExternalPackages` in `next.config.ts`;
-  `outputFileTracingIncludes` ships `@sparticuz/chromium/bin/**` with `/api/pdf/**` because the
-  archive is read from a dynamic path the tracer cannot follow.
+  `outputFileTracingIncludes` ships the chromium `bin/**` files with `/api/pdf/**` because the
+  archive is read from a dynamic path the tracer cannot follow. The glob targets the pnpm store
+  path (`node_modules/.pnpm/@sparticuz+chromium@*/.../bin/**`): the hoisted `node_modules` entry is
+  a symlink, and Next 15.5+ traces symlinked directories in a way Vercel rejects while packaging
+  the serverless function (`invalid_zip_file`).
 - `src/lib/pdf.ts` launches Puppeteer with `chromium.executablePath()`, `chromium.args` and
   `headless: "shell"` when `process.env.VERCEL` is set; otherwise it launches the system Chromium
   (`resolveChromiumExecutable()`) with `--no-sandbox`.
