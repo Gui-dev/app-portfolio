@@ -184,6 +184,9 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - **Function region matches the database.** The project's serverless function region is `gru1`
   (São Paulo) to sit next to Neon; the Vercel default `iad1` adds cross-region latency to every DB
   query and PDF render.
+- **Cold start headroom.** Chromium extraction can take 5–10 s and browser acquisition has no
+  timeout, so a slow extraction plus the 45 s render timeout approaches `maxDuration = 60`. Add a
+  launch timeout that returns 503 early if cold starts regress.
 - **The rate limiter is in memory**, so limits are per function instance, not global.
 - **Vercel Hobby is for personal, non-commercial use.** A portfolio fits.
 - **`output: "standalone"` is ignored by Vercel.** It exists for the container deployment described
