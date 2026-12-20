@@ -107,13 +107,14 @@ Without a verified domain, Resend only delivers to your own address through
 complete email signup. As an alternative, configure GitHub OAuth and leave email signup limited.
 
 Production currently runs in that mode while no domain is registered: SMTP uses `smtp.resend.com`
-on port `587` with `SMTP_FROM=FolioCraft <onboarding@resend.dev>`. Adding and verifying a domain,
-then switching `SMTP_FROM` to `no-reply@<domain>`, is tracked with the custom domain in task 47.
+on port `587` with `SMTP_FROM=FolioCraft <onboarding@resend.dev>`, so recruiters still cannot
+complete email signup. Task 47 covers adding and verifying a custom domain in Resend, switching
+`SMTP_FROM` to `no-reply@<domain>`, and retesting signup and reset from a non-owner address.
 
-Measured in production on 2026-12-20: a real signup received the verification email (Resend
-reported `delivered`), the verification link returned 302 to `/`, and the account could sign in
-afterwards. A password reset request delivered the second email;
-its `/api/auth/reset-password/<token>` link redirected to `/reset-password?token=...`, and
+Measured in production on 2026-12-20: a real signup with the Resend account owner's address
+received the verification email (Resend reported `delivered`), the verification link returned 302
+to `/`, and the account could sign in afterwards. A password reset request delivered the second
+email; its `/api/auth/reset-password/<token>` link redirected to `/reset-password?token=...`, and
 submitting a new password accepted the new password, rejected the old one with 401, and
 `/dashboard` returned 200. The test user was removed from Neon afterwards.
 
@@ -149,6 +150,9 @@ openssl rand -base64 32
 | `GITHUB_CLIENT_ID`     | optional                                 |
 | `GITHUB_CLIENT_SECRET` | optional                                 |
 
+Current production uses `SMTP_FROM=FolioCraft <onboarding@resend.dev>` while no domain is verified;
+switch it to the domain sender from section 9 when the custom domain is added.
+
 To use preview deployments, add the same variables to **Preview** as well, but see the CSP caveat
 below.
 
@@ -175,10 +179,14 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 ## 9. Custom domain (optional)
 
 1. Add the domain under **Settings → Domains** and configure DNS.
-2. Update `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` to `https://yourdomain.com`.
-3. **Redeploy**: `NEXT_PUBLIC_APP_URL` is baked into the build.
-4. If GitHub OAuth is enabled, update its callback URL to
+2. Add the same domain in Resend, configure the SPF/DKIM DNS records and wait for verification.
+   Then set `SMTP_FROM=FolioCraft <no-reply@yourdomain.com>` in Vercel Production.
+3. Update `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` to `https://yourdomain.com`.
+4. **Redeploy**: `NEXT_PUBLIC_APP_URL` is baked into the build.
+5. If GitHub OAuth is enabled, update its callback URL to
    `https://yourdomain.com/api/auth/callback/github`.
+6. Sign up from a non-owner address, confirm Resend reports the verification email as `delivered`
+   and complete the password reset flow, then remove the test user from Neon.
 
 ## Project-specific pitfalls
 
