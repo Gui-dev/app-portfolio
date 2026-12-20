@@ -85,13 +85,15 @@ independentes; 41→40; 42→41; 43 é independente; 44→39+42+43; 45, 46 e 47�
 | 43  | Banco de produção no Neon       | Sim          | Projeto em São Paulo, migrations e seed aplicados na conexão direct; credenciais pooled separadas                                                                 | `pnpm db:migrate` + `pnpm seed` + contagem de perfis publicados     | [x]    |
 | 44  | Primeiro deploy na Vercel       | Sim          | Projeto importado, Node 24, env vars de Production e deploy concluído                                                                                             | `/api/health`, `/bruce-wayne`, `/explore` e login demo              | [x]    |
 | 45  | PDF em produção                 | Sim          | `/api/pdf/<slug>` renderizando com Chromium serverless; cold start e limite por instância observados                                                              | `GET /api/pdf/bruce-wayne` → 200 `application/pdf` com PDF válido   | [x]    |
-| 46  | E-mail transacional em produção | Não          | Domínio verificado no Resend, SMTP configurado na Vercel e fluxos de verificação e reset entregues                                                                | cadastro real recebe verificação + reset de senha                   | [ ]    |
-| 47  | Domínio próprio e SEO           | Não          | Domínio na Vercel, `NEXT_PUBLIC_APP_URL`/`BETTER_AUTH_URL` atualizados, callback OAuth e canonical/OG conferidos                                                  | canonical/OG no domínio final + login                               | [ ]    |
+| 46  | E-mail transacional em produção | Sim          | SMTP do Resend configurado na Vercel e fluxos de verificação e reset entregues via `onboarding@resend.dev` (sem domínio; só entrega ao dono)                      | cadastro real recebe verificação + reset de senha                   | [x]    |
+| 47  | Domínio próprio e SEO           | Não          | Domínio na Vercel, `NEXT_PUBLIC_APP_URL`/`BETTER_AUTH_URL` atualizados, domínio verificado no Resend com `SMTP_FROM` próprio, OAuth e canonical/OG conferidos     | canonical/OG no domínio final + login + signup/reset de não-dono    | [ ]    |
 
 **Decisões fechadas (2026-12-16):** Vercel Hobby para o app, Neon em São Paulo e Resend no free tier;
 PDF via `puppeteer-core` + `@sparticuz/chromium` (não Playwright); SMTP auth opcional para preservar
 o Mailpit local; Node 24 fixado em `engines`; domínio próprio opcional. Sem domínio verificado no
 Resend, o cadastro por e-mail fica limitado e o demo usa a conta seed do Bruce.
+
+**Atualização (2026-12-20):** sem domínio registrado, a task 46 foi validada com o remetente de teste `onboarding@resend.dev` (entrega só para o endereço dono da conta Resend); a verificação do domínio no Resend, a troca do `SMTP_FROM` e o teste de cadastro/reset com endereço de terceiro (Resend `delivered`) passam para a task 47.
 
 ## Fase UI do editor (histórico, concluída)
 
