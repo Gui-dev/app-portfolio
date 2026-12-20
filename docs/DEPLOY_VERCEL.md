@@ -38,6 +38,17 @@ Playwright has no browser on Vercel. PDF rendering now uses `puppeteer-core` wit
 - `@playwright/test` stays a dev dependency for the E2E suite; the runtime `playwright` dependency
   was removed (task 42) and is only pulled in transitively by `@playwright/test`.
 
+### Measured in production (2026-12-20, `gru1`)
+
+- First request after idle (cold start plus Chromium extraction): **~10 s**; warm renders take
+  **1.3–1.5 s**.
+- `GET /api/pdf/bruce-wayne` returns a valid 174 KB, 2-page A4 PDF (`%PDF-` through `%%EOF`,
+  Chromium producer) with `content-disposition: attachment` and `x-robots-tag: noindex`.
+- Draft and unknown slugs return 404, and responses use `cache-control: no-store`.
+- The in-memory limiter advertises 20 requests/minute per instance; parallel requests reached
+  different instances with independent counters, so the effective global limit is higher than
+  20/min.
+
 ### 3. Node version (done)
 
 `engines.node` is pinned to `24.x` in `package.json` so Vercel uses the same major version as mise
