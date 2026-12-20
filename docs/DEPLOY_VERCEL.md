@@ -106,6 +106,17 @@ Without a verified domain, Resend only delivers to your own address through
 `onboarding@resend.dev`. In that case the seeded demo login still works, but a recruiter cannot
 complete email signup. As an alternative, configure GitHub OAuth and leave email signup limited.
 
+Production currently runs in that mode while no domain is registered: SMTP uses `smtp.resend.com`
+on port `587` with `SMTP_FROM=FolioCraft <onboarding@resend.dev>`. Adding and verifying a domain,
+then switching `SMTP_FROM` to `no-reply@<domain>`, is tracked with the custom domain in task 47.
+
+Measured in production on 2026-12-20: a real signup received the verification email (Resend
+reported `delivered`), the verification link returned 302 to `/`, and the account could sign in
+afterwards. A password reset request delivered the second email;
+its `/api/auth/reset-password/<token>` link redirected to `/reset-password?token=...`, and
+submitting a new password accepted the new password, rejected the old one with 401, and
+`/dashboard` returned 200. The test user was removed from Neon afterwards.
+
 ## 4. Generate the Better Auth secret
 
 ```bash
@@ -154,8 +165,9 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
 - Sign in with `bruce@wayne.dev` and the production demo password (stored outside the repo; the
   seeded `foliocraft-demo` is public and rotated after the first deploy) and open the editor.
 - `/api/pdf/bruce-wayne` returns `200` with `application/pdf`.
-- Sign up with a real address and receive the verification email (only with a verified Resend
-  domain).
+- Sign up with a real address, open the verification link from the delivered email, then request
+  and complete a password reset. Delivery requires a verified Resend domain, or the Resend
+  account owner's address when using `onboarding@resend.dev`.
 - The seeded `foliocraft-demo` password is publicly documented; rotate it for both demo accounts
   right after the first deploy (the rotation in Neon was done after the task 44 checks). Keep the
   production value outside the repository for later checks.
