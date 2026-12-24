@@ -6,6 +6,8 @@ typed templates, publish at `/[slug]`, and export a real PDF.
 
 ![Bruce Wayne demo profile rendered with the Modern dark template](docs/screenshots/bruce-wayne.png)
 
+**Live deployment:** [foliocraft-seven.vercel.app](https://foliocraft-seven.vercel.app)
+
 The product specification lives in [`docs/SPEC.md`](docs/SPEC.md) (in Portuguese).
 
 ## Screenshots
@@ -19,9 +21,11 @@ The product specification lives in [`docs/SPEC.md`](docs/SPEC.md) (in Portuguese
 - **Next.js 15 App Router + React 19 + TypeScript strict** — server-first routing with statically
   generated public pages and type-safe boundaries.
 - **Tailwind CSS v4** — utility styling driven by typed CSS variables so templates cannot drift.
-- **Postgres 16 + Drizzle ORM** — relational data with migrations and a small typed query layer.
+- **Postgres + Drizzle ORM** — Postgres 16 locally/CI and Neon Postgres in production, with
+  migrations and a small typed query layer.
 - **Better Auth** — verified email/password sign-in, password reset, and optional GitHub OAuth.
-- **Nodemailer + Mailpit** — realistic SMTP delivery locally without an external email provider.
+- **Nodemailer + Mailpit/Resend** — Mailpit locally and Resend SMTP (`smtp.resend.com:587`) in
+  production.
 - **Zod** — one source of truth for form validation, Server Actions, and boot-time environment
   validation.
 - **react-hook-form** — autosaving editor forms with accessible field-level errors.
@@ -41,6 +45,8 @@ The product specification lives in [`docs/SPEC.md`](docs/SPEC.md) (in Portuguese
 | `/[slug]`                             | **SSG + ISR**               | `generateStaticParams` (published, max 100), `revalidate = 300`, dynamic params, 404 for drafts, 301/308 for old slugs |
 | `/[slug]/print`                       | SSR                         | Single PDF source; `noindex`; 404 for drafts; resolves old slugs                                                       |
 | `/api/pdf/[slug]`                     | Node runtime                | Chromium renders A4 PDF; 404 for drafts; 503 when Chromium fails                                                       |
+| `/api/health`                         | Route handler               | Liveness check returning `{"status":"ok"}`                                                                             |
+| `/api/ready`                          | Node runtime                | Readiness check against Postgres (`select 1`)                                                                          |
 | `/[slug]/opengraph-image`             | Node runtime                | `ImageResponse` 1200×630 using the profile theme; 404 for drafts                                                       |
 | `/opengraph-image`                    | Node runtime                | Landing page OpenGraph image                                                                                           |
 | `/sitemap.xml`, `/robots.txt`         | `sitemap.ts` / `robots.ts`  | Published profiles only; dashboard, auth, and API paths blocked                                                        |
@@ -87,6 +93,10 @@ through Nodemailer to Mailpit:
 - SMTP: `localhost:1025` (host `localhost`, port `1025`)
 - Mailpit web UI: `http://localhost:8025`
 
+Production on Vercel sends through Resend SMTP instead (`SMTP_HOST=smtp.resend.com`, port `587`).
+Until an owned domain is verified in Resend, production uses `onboarding@resend.dev`, so
+verification and reset emails are delivered only to the Resend account owner's address.
+
 ## Setup
 
 Requirements: Node 24, pnpm 10, Podman with the Compose provider, and a Chromium binary for PDF
@@ -104,9 +114,29 @@ pnpm dev             # http://localhost:3000
 
 `pnpm seed` is idempotent: it upserts both demo users and profiles and can be run again at any time.
 
-## Container deployment
+## Deployment
 
-The production image runs the Next.js standalone server as a non-root `nextjs` user and bundles
+### Vercel (current production)
+
+Production runs on **Vercel Hobby** with **Neon Postgres** (São Paulo) and **Resend** (email); PDF
+export uses serverless Chromium (`@sparticuz/chromium`). The live site is
+[`https://foliocraft-seven.vercel.app`](https://foliocraft-seven.vercel.app).
+
+- `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` are both set to the production URL.
+  `NEXT_PUBLIC_APP_URL` is baked at build time, so changing the origin requires a redeploy.
+- Migrations and seed data live in Neon; Vercel runtime uses the pooled connection string while
+  migrations use the direct connection.
+- `SMTP_FROM` currently uses `onboarding@resend.dev` because no custom domain is verified in Resend.
+  That sender only delivers to the Resend account owner's address, so non-owner signup and password
+  reset remain pending a verified custom domain.
+- GitHub OAuth is optional and currently disabled in production.
+
+See [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md) for the full free-tier runbook, measured checks
+and domain/email limitations.
+
+### Container deployment (self-hosted alternative)
+
+The container image runs the Next.js standalone server as a non-root `nextjs` user and bundles
 Debian's Chromium for PDF export:
 
 ```bash
@@ -145,8 +175,9 @@ endpoints, PDF/Chromium, backups, upgrades).
 `/clark-kent` is intentionally unpublished: it returns 404 and is absent from `/explore` and the
 sitemap.
 
-These credentials come from `pnpm seed` for local and CI databases. The public deployment rotates
-both demo passwords after the first deploy and keeps the production value outside this repository.
+These credentials come from `pnpm seed` for local and CI databases. The public Vercel deployment
+rotates both demo passwords after the first deploy and keeps the production value outside this
+repository.
 
 ## Scripts
 
@@ -159,6 +190,7 @@ both demo passwords after the first deploy and keeps the production value outsid
 | `pnpm format`                       | Biome format (write)                             |
 | `pnpm typecheck`                    | TypeScript check without emit                    |
 | `pnpm test`                         | Vitest unit, component, and integration projects |
+| `pnpm test:coverage`                | Vitest with V8 coverage report                   |
 | `pnpm test:e2e`                     | Playwright end-to-end suite                      |
 | `pnpm test:a11y`                    | Accessibility and keyboard specs                 |
 | `pnpm db:migrate`                   | Apply Drizzle migrations                         |
@@ -218,15 +250,19 @@ names, an accented slug, an empty-profile PDF, and a draft on every public endpo
 
 FolioCraft ships one typed profile per account with three templates (Minimal, Developer, Modern) in
 light and dark modes. It does not include image uploads, contact forms, comments, analytics or view
-counts, notifications beyond verification/reset, custom domains, multiple resumes per account,
-content translation/i18n, or arbitrary user CSS, colors, and fonts.
+counts, notifications beyond verification/reset, per-user custom domains, multiple resumes per
+account, content translation/i18n, or arbitrary user CSS, colors, and fonts.
 
 ## Known limitations
 
-- PDF generation requires a Chromium binary at runtime; the production container ships Debian's
-  Chromium, and a missing browser returns 503.
-- Deployment is the container path (`Dockerfile`, `compose.prod.yaml`, `docs/OPERATIONS.md`). The
-  image is a single Next.js standalone server, so horizontal scaling needs an external rate limiter
-  and a shared ISR cache; TLS termination and proxy header sanitization are the operator's job.
-- Custom domains and user-supplied CSS/fonts are deliberately unsupported.
+- PDF generation requires Chromium at runtime: Vercel uses `@sparticuz/chromium`, the container
+  image ships Debian's Chromium, and a missing browser returns 503.
+- Production is the Vercel deployment described in [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md).
+  The container path (`Dockerfile`, `compose.prod.yaml`, `docs/OPERATIONS.md`) remains available
+  for self-hosting; it is a single Next.js standalone server, so horizontal scaling needs an
+  external rate limiter and a shared ISR cache, and TLS termination and proxy header sanitization
+  are the operator's job.
+- Production email is limited to the Resend account owner until a custom domain is verified; a site
+  custom domain is not configured yet (Resend rejects free public domains).
+- Per-user custom domains and user-supplied CSS/fonts are deliberately unsupported.
 - Content is pt-BR only; there is no i18n layer.
