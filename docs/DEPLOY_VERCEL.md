@@ -108,8 +108,14 @@ complete email signup. As an alternative, configure GitHub OAuth and leave email
 
 Production currently runs in that mode while no domain is registered: SMTP uses `smtp.resend.com`
 on port `587` with `SMTP_FROM=FolioCraft <onboarding@resend.dev>`, so recruiters still cannot
-complete email signup. Task 47 covers adding and verifying a custom domain in Resend, switching
+complete email signup. Task 48 covers adding and verifying a custom domain in Resend, switching
 `SMTP_FROM` to `no-reply@<domain>`, and retesting signup and reset from a non-owner address.
+
+On 2026-12-24 an attempt to get a free site domain (`dracarys.is-a.dev`, is-a.dev PR #66844) was
+denied because root subdomains must relate to software development and nested subdomains require
+owning the root; Resend also rejects free public domains (`422`). The unverified Vercel domain was
+removed, so production stays on `https://foliocraft-seven.vercel.app` and the custom-domain/email
+work moved to task 48, which needs an owned domain.
 
 Measured in production on 2026-12-20: a real signup with the Resend account owner's address
 received the verification email (Resend reported `delivered`), the verification link returned 302
@@ -176,9 +182,30 @@ Click **Deploy**. The build installs with pnpm, runs `next build`, queries Neon 
   right after the first deploy (the rotation in Neon was done after the task 44 checks). Keep the
   production value outside the repository for later checks.
 
+### Measured SEO and auth on the production URL (2026-12-24)
+
+Vercel Production has `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` set to
+`https://foliocraft-seven.vercel.app`. Measured on that URL:
+
+- `/` returns 200 with `<link rel="canonical" href="https://foliocraft-seven.vercel.app">` and
+  absolute Open Graph/Twitter image URLs; `/opengraph-image` returns a 1200×630 PNG.
+- `/bruce-wayne` returns 200 with an absolute canonical, `og:url`, `og:image`
+  (`/bruce-wayne/opengraph-image`, also a 1200×630 PNG) and `Person` JSON-LD whose `url`, `image`
+  and `sameAs` links use the production URL.
+- `/sitemap.xml` lists only `/`, `/explore` and `/bruce-wayne` (the `clark-kent` draft is absent);
+  `/robots.txt` points to `https://foliocraft-seven.vercel.app/sitemap.xml` and disallows private
+  routes. `/clark-kent` returns 404.
+- Email/password sign-in with the seeded demo account returns 200 and `/dashboard` plus
+  `/dashboard/settings` return 200 with the session cookie.
+- Production has no `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`; GitHub OAuth is optional and remains
+  disabled. If it is enabled later, point its callback at the final domain.
+
 ## 9. Custom domain (optional)
 
-1. Add the domain under **Settings → Domains** and configure DNS.
+Task 48 keeps the production URL on `foliocraft-seven.vercel.app` for now. A custom domain requires
+a domain you own: Resend rejects free public domains such as `is-a.dev`.
+
+1. Add the owned domain under **Settings → Domains** and configure DNS.
 2. Add the same domain in Resend, configure the SPF/DKIM DNS records and wait for verification.
    Then set `SMTP_FROM=FolioCraft <no-reply@yourdomain.com>` in Vercel Production.
 3. Update `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` to `https://yourdomain.com`.
